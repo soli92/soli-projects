@@ -23,3 +23,13 @@ created: 2026-05-25
 **Gap**: il meccanismo di autenticazione per koollector non è ancora deciso (JWT, OAuth2, device token). EP-001 identifica il gap ma non specifica la soluzione. Bloccante per deploy prod.
 **Sospetta fonte**: `raw/2026-07-02-repo-wise-planeswalker.md §Epiche in kanban`, `wiki/sources/wise-planeswalker.md §Kanban`
 **Impatto**: alto — EP-001 è gate bloccante per qualsiasi deploy in produzione di koollector.
+
+## 2026-08-24 — sweep-reviews EP-056 (battle-test) — dangling da content-share-setup
+
+> Il runbook [[content-share-setup]] (scaffoldato con l'upgrade a v2.33, EP-048)
+> referenzia tre pagine che nella wiki di soli-projects non sono mai state ingerite.
+> Concetti genuinamente assenti → gap (nessuna pagina fabbricata).
+
+- [[content-share-hub-pattern]] — referenziato da `wiki/runbooks/content-share-setup.md` (§7 e intro, atteso in `wiki/concepts/`) ma pagina assente — aperto 2026-08-24 (sweep-reviews EP-056 battle-test)
+- [[soli-frames]] — referenziato da `wiki/runbooks/content-share-setup.md` (§7, atteso in `wiki/entities/`) ma pagina assente — aperto 2026-08-24 (sweep-reviews EP-056 battle-test)
+- [[soli-frames-integration]] — referenziato da `wiki/runbooks/content-share-setup.md` (§7 e frontmatter `sources`, atteso in `wiki/sources/`) ma pagina assente — aperto 2026-08-24 (sweep-reviews EP-056 battle-test)
