@@ -2,7 +2,15 @@
 # Soli Projects: knowledge base centralizzata cross-progetto (soli92).
 # CONFIG (cambia raramente), non stato — lo stato resta derivato dal filesystem + wiki/log.md.
 
-pattern_version: "2.33"
+pattern_version: "2.42"
+# Upgrade 2026-09-08: v2.33 → v2.42 (9 delta cumulativi additivi, factory-upgrade-protocol).
+#   v2.28 Voice Channel Layer (EP-041) + v2.29 Hybrid Wiki Search (EP-042) + v2.30 Temporal (EP-043)
+#   + v2.37 Code Intelligence Stack (EP-054) + v2.38 Wiki Keeper 2.0 (EP-055/EP-056)
+#   + v2.39 Ponytail Decision Ladder + MCP Server (EP-057/EP-058)
+#   + v2.40 Backport delta portale-servizi-factory (EP-059)
+#   + v2.41 Fleet Health / Refactor Skill Layer (EP-060)
+#   + v2.42 Session Agentic Analyser (EP-061) + harvest walker fan-in fix (EP-062)
+# Tutte le nuove capability sono opt-in `enabled: false`: factory identica pre-upgrade a flag spento.
 # Upgrade 2026-06-10: v2.11 → v2.19 → v2.20 (delta additivo non distruttivo, factory-upgrade-protocol).
 # Tutte le capability v2.13+ sono opt-in, no-op a flag spento: questa factory plan-only
 # si comporta identica a v2.11 finché non si accendono i flag sotto.
@@ -184,6 +192,14 @@ analytics:
     auto_call_on_wave_close: false  # opt-in: orchestrator chiama --full a wave_close
     pricing_fallback: prefix-based  # fallback se pricing.yaml assente
 
+  # Sprint Progress Signal (v2.30, EP-043 US-153) — burndown sprint corrente.
+  # Comando: /sprint-progress [sprint-id] [--json]
+  # Tool: tools/analytics/sprint-progress.py
+  # Opt-in (R.P3): enabled: false → nessun cambio di comportamento.
+  sprint_progress:
+    enabled: false               # opt-in EP-043 US-153
+    velocity_rolling_days: 7     # rolling window per TSK/day velocity
+
 # Scope cross-progetto: lista dei repository soli92 indicizzati nella KB.
 cross_project_repos:
   - soli-agent
@@ -287,3 +303,120 @@ content_share:
     prototype: true
     analytics_report: true
     custom: true
+
+# ============================================================================
+# v2.42 upgrade delta — additive stubs (2026-09-08).
+# Tutti i blocchi sotto sono `enabled: false` di default. A flag spento la
+# factory è identica al comportamento v2.33 pre-upgrade (backward compat totale).
+# Accendere consapevolmente una capability alla volta consultando il PATTERN
+# section richiamato in ogni blocco.
+# ============================================================================
+
+# Voice Channel Layer (v2.28, EP-041, PATTERN §30) — modulo Python voice/ esterno
+# al meta-framework. STT/TTS/VAD/AEC; state machine 5 stati; wake word.
+# A flag spento: nessuna dipendenza (faster-whisper, piper-tts, silero-vad) importata.
+voice_channel:
+  enabled: false                # opt-in totale (R.P3)
+  phase: 1                      # 1=PTT, 2=VAD, 3=barge-in, 4=AEC
+  log_level: INFO
+  stt:
+    provider: faster-whisper
+    model: medium
+    language: it
+    no_speech_prob_threshold: 0.6
+  tts:
+    provider: piper-tts
+    voice: it_IT-paola-medium
+  vad:
+    provider: silero-vad
+    threshold: 0.35
+    endpoint_silence_ms: 700
+    debounce_ms: 700
+  wake_word:
+    enabled: false
+    keyword: prometeus
+
+# Code Intelligence Stack (v2.37, EP-054, PATTERN §33) — L1 ctags + L2 tree-sitter
+# + L3 graphify. Zero dipendenze esterne di default. Runbook: wiki/runbooks/code-intelligence.md
+code_intelligence:
+  enabled: false                          # R.CI1 opt-in
+  l1_ctags:
+    enabled: false
+    languages: [python, typescript, javascript]
+    side_channel: .ctags-state
+  l2_semantic:
+    enabled: false
+    embedding_model: nomic-embed-code
+    lancedb_path: .code-search/index.lance
+    exclude_patterns:
+      - "**/node_modules/**"
+      - "**/__pycache__/**"
+  l3_impact:
+    enabled: false
+    auto_run_on_dev: false
+
+# Semantic Purpose Layer (v2.38, EP-055, PATTERN §34) — wiki/purpose.md frontmatter
+# consumato read-only dal wiki-keeper Step 0. Lint Check 4an (WARNING-only).
+wiki_purpose:
+  enabled: false                # opt-in; a flag spento wiki-keeper ignora purpose.md
+  path: wiki/purpose.md
+  required_fields: [domain, priority_entity_types, tone, exclusions]
+
+# Wiki Keeper 2.0 sweep-reviews (v2.38, EP-056, PATTERN §35) — pass di qualità
+# semantica su wiki/ (unsupported-claim, dangling-concept, terminology-drift).
+wiki_sweep:
+  enabled: false                # opt-in; a flag spento factory identica a v2.37
+  max_iterations: 3
+  confidence_min: 0.7
+  categories: [unsupported-claim, dangling-concept, terminology-drift]
+  use_purpose_md: true
+
+# Ponytail Decision Ladder (v2.39, EP-057) — YAGNI gate a 7 livelli.
+# R.PY1 (non bypassabile): security/a11y/trust-boundary inviolabili.
+ponytail:
+  enabled: false                # master switch EP-057
+  passes:
+    yagni_ladder: false
+  lint:
+    severity: warning           # forzato a info su code_path: "."
+  audit:
+    exclude_patterns: []
+
+# Factory-as-MCP-Server (v2.39, EP-058) — espone la factory come server MCP
+# read-only via stdio. R.MCP1 no-write (non bypassabile).
+mcp_server:
+  enabled: false                # R.P3 opt-in
+  server_script: "adapters/mcp/server.py"
+  transport: stdio
+  resources: [wiki, kanban, config]
+  tools: [query_wiki, get_task, lint_status]
+  mcp_spec_version: "2025-03-26"
+
+# Refactor Skill Layer / Fleet Health (v2.41, EP-060, PATTERN §36) — refactor
+# di skill/agenti/flotte via divulgazione progressiva. Zero deps (stdlib Python).
+refactor_agent_skills:
+  enabled: false                    # R.FH1 opt-in
+  default_target: "."
+  snapshot_dir: ".fleet-health/workspace"
+  reports_dir: ".fleet-health/reports"
+  thresholds:
+    error: 500
+    warning: 300
+    body_target: 250
+    leaf_min: 50
+    leaf_max: 250
+  sampling:
+    fan_in_floor: 5
+  injection_globs: []
+
+# Session Agentic Analyser (v2.42, EP-061, PATTERN §37) — analisi critica post-hoc
+# dell'attività agentica di una sessione Claude Code chiusa. Determinism-first.
+session_analysis:
+  enabled: false                # opt-in (R-SAA-5)
+  depth_default: quick          # quick|full
+  auto_on_session_end: false    # hook SessionEnd — solo tool deterministici
+  read_transcript: false        # L2 opt-in (accesso raw sub-agenti)
+  subagents_path: ""
+  schema_version_guard: true    # R-SAA-9, non disabilitabile
+  anonymize_rules: [email, path, credentials]
+  max_token_budget: 1000
