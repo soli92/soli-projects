@@ -60,3 +60,5 @@ wiki-staging/
 analytics/events/
 .claude/tools/analytics/__pycache__/
 .claude/worktrees/
+__pycache__/
+*.pyc
