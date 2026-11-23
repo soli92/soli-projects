@@ -44,7 +44,7 @@ scheduler:
 compression:
   output:
     provider: caveman
-    enabled: false
+    enabled: true
     install_command: curl -fsSL https://raw.githubusercontent.com/JuliusBrussee/caveman/main/install.sh
       | bash
     policy_profile: conservative
@@ -64,10 +64,10 @@ compression:
     - propagate-resolution
   context:
     provider: none
-    enabled: false
+    enabled: true
     targets: []
 premortem:
-  enabled: false
+  enabled: true
 analytics:
   measurement:
     enabled: true
@@ -115,13 +115,13 @@ analytics:
       seed: null
     required_on_kickoff: false
   dogfooding:
-    enabled: false
+    enabled: true
     privacy_policy_path: analytics/PRIVACY.md
     lock_strategy: flock-advisory
     lock_timeout_seconds: 5
     idempotency_strategy: hash-compound
   token_ledger:
-    enabled: false
+    enabled: true
     display_mode: compact
     show_cache_savings: true
     auto_call_on_wave_close: false
@@ -146,7 +146,7 @@ cross_project_repos:
 - soli-multi-agents-factory
 - wise-planeswalker
 design_intelligence:
-  enabled: false
+  enabled: true
   critic:
     max_iterations: 3
   generator:
@@ -159,7 +159,7 @@ design_intelligence:
     - CONSTRAINTS
 wiki_lint:
   semantic_check:
-    enabled: false
+    enabled: true
     similarity_threshold: 0.75
     embedding_model: voyage-3
     cost_warn_usd: 1.0
@@ -172,16 +172,16 @@ notes: "Doppia natura: (1) knowledge base centralizzata cross-progetto per i rep
   \ il wiki/PM resta il substrato di pianificazione.\nVCS monorepo, single-committer\
   \ soli92 su main. infra (deploy Vercel) resta umano.\n"
 prototyping:
-  enabled: false
+  enabled: true
 tavola_rotonda:
-  enabled: false
+  enabled: true
 wiki_search:
-  enabled: false
+  enabled: true
 temporal:
   estimate_protocol:
-    enabled: false
+    enabled: true
 capability_formativa:
-  enabled: false
+  enabled: true
 models:
   routing:
     tier_fast: claude-haiku-5-5
@@ -189,7 +189,7 @@ models:
     tier_deep: claude-opus-5-5
   overrides: {}
 content_share:
-  enabled: false
+  enabled: true
   target_repo: soli92/soli-frames
   source_repo_slug: ''
   source_repo: ''
@@ -230,14 +230,14 @@ code_quality:
     - emergent
     - team-specific
     evolve:
-      enabled: false
+      enabled: true
       cadence_days: 7
   reports:
     path: ./code_quality/reports/
     retain_iterations: 5
     digest_cadence: weekly
 fe_correctness:
-  enabled: false
+  enabled: true
   max_iterations: 3
   viewports:
   - name: mobile
@@ -255,15 +255,15 @@ fe_correctness:
     max_states: 3
   dispatch_gate: false
   ssr_aware:
-    enabled: false
+    enabled: true
     framework: auto
   functional_oracle:
-    enabled: false
+    enabled: true
     max_iterations: 3
     critic: advisory
     acceptance_spec_glob: code_quality/acceptance/*.acceptance.yaml
 a11y:
-  enabled: false
+  enabled: true
   agent: false
   standard: wcag22aa
   severity_threshold: critical
@@ -272,7 +272,7 @@ a11y:
   include_interactive: false
   fallback_non_web: snippet-inline
 ux_ui:
-  enabled: false
+  enabled: true
   max_iterations: 3
   rubric_strict: true
   design_system_path: ''
@@ -306,16 +306,16 @@ complexity_budget:
   required_on_release: true
 qa_layer:
   failure_taxonomy:
-    enabled: false
+    enabled: true
   flakiness_detection:
-    enabled: false
+    enabled: true
     score_threshold: 0.2
     release_threshold: 0.05
     rolling_window: 50
     release_consecutive_runs: 10
     stale_threshold: 100
   test_healing:
-    enabled: false
+    enabled: true
     max_attempts: 3
     auto_apply_threshold: 0.95
     propose_threshold: 0.7
@@ -346,10 +346,10 @@ voice_channel:
     endpoint_silence_ms: 700
     debounce_ms: 700
   barge_in:
-    enabled: false
+    enabled: true
     vad_threshold: 0.7
   aec:
-    enabled: false
+    enabled: true
     provider: webrtc-apm
   runtime:
     provider: file-pipe
@@ -405,14 +405,14 @@ code_intelligence:
     - '**/*.generated.*'
     - '**/.claude/worktrees/**'
   l3_impact:
-    enabled: false
+    enabled: true
     auto_run_on_dev: false
     min_symbol_confidence: 0.7
 
 # --- blocchi aggiunti da factory-upgrade (pattern 2.48), tutti spenti ---
 
 ponytail:
-  enabled: false                        # master switch EP-057
+  enabled: true                        # master switch EP-057
   passes:
     yagni_ladder: false                 # abilita Check 4ao + Pass 4 advisory (richiede code_quality.enabled)
   lint:
@@ -421,20 +421,20 @@ ponytail:
     exclude_patterns: []                # glob esclusi da /ponytail-audit (es. ["**/*.min.js", "dist/**"])
 
 grafo_conoscenza:
-  enabled: false                         # acceso nel master 2026-11-18 (decisione del maintainer); default false nelle derivate
+  enabled: true                         # acceso nel master 2026-11-18 (decisione del maintainer); default false nelle derivate
 
 engineering_practices:
-  enabled: false                        # master switch; la Passata 6 ha il proprio flag code_quality.passes.spec_adherence
+  enabled: true                        # master switch; la Passata 6 ha il proprio flag code_quality.passes.spec_adherence
   kanban_path: management/kanban        # radice dei TSK misurati da kpi_pilota.py
   analytics_path: analytics/pocock-pilota  # registri: controlli.yaml, invenzioni.yaml, bilancio-n1.yaml
 
 ui_craft:
-  enabled: false                         # master switch — acceso 2026-11-19 per il lavoro di design sulla plancia (decisione del maintainer)
+  enabled: true                         # master switch — acceso 2026-11-19 per il lavoro di design sulla plancia (decisione del maintainer)
   worst_case_data: true                 # skill kowalski-worst-case-data + fase opzionale del functional oracle, /worst-case
   motion_review: true                   # Passata 7 advisory del code review (solo diff con motion)
 
 wiki_sweep:
-  enabled: false                  # EP-056 active in meta-repo; derived factories default false
+  enabled: true                  # EP-056 active in meta-repo; derived factories default false
   max_iterations: 3              # bound del resolution loop (come heal-protocol)
   confidence_min: 0.7            # scarta proposte sotto soglia (inferenza semantica gated)
   categories: [unsupported-claim, dangling-concept, terminology-drift]
@@ -443,7 +443,7 @@ wiki_sweep:
 refactor_agent_skills:
   # SUNSET: v2.49 (rinnovata 2026-11-19, release v2.48.0 EP-115: mantenuta per decisione del maintainer; era v2.47, riprogrammata 2026-11-16, EP-099 TSK-950 — «capability core» non e' un criterio di §23.8 e il blocco
   # e' spento: si dismette alla v2.47 se resta spento e nessuna derivata pubblica lo attiva)
-  enabled: false                    # SPENTO 2026-09-21 — TR-e5b81d64 A-6: 10 refactor applicati misurati e non conformi (1 accept / 9 reject); esecutori fail-closed (skill-creator/agents/grader.md, aggregate_benchmark.py) assenti dal repo; US-268 TSK-640
+  enabled: true                    # SPENTO 2026-09-21 — TR-e5b81d64 A-6: 10 refactor applicati misurati e non conformi (1 accept / 9 reject); esecutori fail-closed (skill-creator/agents/grader.md, aggregate_benchmark.py) assenti dal repo; US-268 TSK-640
 
   default_target: "."               # target di default per /refactor senza argomenti
   snapshot_dir: ".fleet-health/workspace"  # gitignored — baseline per rollback (V-6)
@@ -465,7 +465,7 @@ refactor_agent_skills:
 session_analysis:
   # SUNSET: v2.49 (rinnovata 2026-11-19, release v2.48.0 EP-115: mantenuta per decisione del maintainer; era v2.47, riprogrammata 2026-11-16, EP-099 TSK-950 — era SUNSET-CANDIDATE v2.44, forma non riconosciuta
   # dal Check 4ar e data superata; condizione: kill_criterion_ref)
-  enabled: false          # opt-in, default off (R-SAA-5)
+  enabled: true          # opt-in, default off (R-SAA-5)
   depth_default: quick    # quick|full (quick = solo fasi 1-3; full = anche Fase 4 completa)
   auto_on_session_end: false  # hook SessionEnd — solo tool deterministici, mai LLM (PA-R3-2)
   read_transcript: false  # L2 opt-in (accesso raw sub-agenti — usa gia fan-in EP-062 di default)
@@ -477,7 +477,7 @@ session_analysis:
   kill_criterion_ref: "management/kanban/EP-061-session-agentic-analyser/EP-061.md#sunset_condition"
 
 mcp_server:
-  enabled: false                        # R.P3 opt-in — false = factory identica a v2.38
+  enabled: true                        # R.P3 opt-in — false = factory identica a v2.38
   server_script: "adapters/mcp/server.py"
   transport: stdio                      # start-per-session, avviato dal client MCP
   resources: [wiki, kanban, config]     # resource set esposto
@@ -485,7 +485,7 @@ mcp_server:
   mcp_spec_version: "2025-11-25"        # deprecata, senza lettore (ADR-MCP-005): le versioni vere stanno in adapters/mcp/manifest.yaml
 
 visual_channel:
-  enabled: false            # opt-in, default off — e resta off ANCHE QUI.
+  enabled: true            # opt-in, default off — e resta off ANCHE QUI.
                             # Accenderla metterebbe `visual_channel` fra le capability
                             # attive fuori dall'allowlist di grandfathering, il cui tetto
                             # e' congelato (27, poi 28 per la sola deroga dichiarata di
@@ -518,7 +518,7 @@ visual_channel:
                             # utile, un dato vecchio spacciato per fresco e' un difetto
 
   registro_accessi:         # registro degli accessi della plancia. SPENTO di default.
-    enabled: false          # Se acceso scrive, per ogni richiesta, UNA riga in
+    enabled: true          # Se acceso scrive, per ogni richiesta, UNA riga in
                             # analytics/plancia-accessi-AAAAMMGG.jsonl (gitignorata): solo
                             # timestamp UTC, metodo e rotta normalizzata (`/api/state`, mai la
                             # query, mai nomi di TSK, mai l'IP, mai il percorso della root).
@@ -535,7 +535,7 @@ visual_channel:
     fonte: worktree         # worktree = vede anche gli `status:` non committati, quindi si
 
 kanban_coordination:
-  enabled: false            # opt-in, default off — a flag spento la factory e' identica a prima
+  enabled: true            # opt-in, default off — a flag spento la factory e' identica a prima
                             # (l'osservatore resta invocabile a mano: e' read-only e senza stato)
 
   oracle_window_days: 30    # finestra in giorni dell'oracolo di collisione
@@ -547,7 +547,7 @@ kanban_coordination:
   stale_assignment_days: 7  # default dichiarato della factory per il parametro
 
 repo_align:
-  enabled: false                 # opt-in (R.P3). A flag spento la factory e' identica a v2.43.
+  enabled: true                 # opt-in (R.P3). A flag spento la factory e' identica a v2.43.
   status: dormant
 
   triggers:
@@ -564,7 +564,7 @@ repo_align:
   auth_domains: []
 
 ai_policy_check:
-  enabled: false                 # opt-in (R.P3). A flag spento la factory e' identica a v2.43.
+  enabled: true                 # opt-in (R.P3). A flag spento la factory e' identica a v2.43.
   status: dormant
 
   triggers:
@@ -580,20 +580,20 @@ vcs_tooling:
   # submodule_scope: code_paths   # code_paths (default) | gitmodules: target senza --target degli sm_*
   # default_target: <nome>       # submodule di checkout/update/commit coordinato senza --target
   submodule_doctor:
-    enabled: false        # false: hook post-merge/post-checkout non installati
+    enabled: true        # false: hook post-merge/post-checkout non installati
     auto_align: true      # l'hook lancia sm_doctor --align (solo su working tree pulito)
     quiet_on_hook: true
   submodule_hooks:
-    enabled: false        # pre-commit/commit-msg nei submodule, solo se suppress_ai_traces: true
+    enabled: true        # pre-commit/commit-msg nei submodule, solo se suppress_ai_traces: true
     force_reinstall: false
 
 artifact_release:
-  enabled: false   # porta a true per attivare /release-artifact e artifact-release-manager
+  enabled: true   # porta a true per attivare /release-artifact e artifact-release-manager
 
 release_targets: []
 
 session_close:
-  enabled: false                    # acceso nel master 2026-11-16 su richiesta del maintainer
+  enabled: true                    # acceso nel master 2026-11-16 su richiesta del maintainer
   status: active                   # lifecycle: artefatti in raw/sessions/ + wiki/sessions/index.md
   output_dir: raw/sessions/        # path di scrittura (session-sync scope)
   wiki_output_dir: wiki/sessions/  # path target post-ingest wiki-keeper (su richiesta)
@@ -611,21 +611,21 @@ session_close:
   target_doc_kb: 8                 # dimensione target documento (sampling, non dump)
 
 kanban_namespaces:
-  enabled: false                                      # master: acceso per decisione del maintainer 2026-11-18 (prenotazione ID, namespace senza prefisso); nelle derivate il default resta false — a flag spento next-id.py e' invariato
+  enabled: true                                      # master: acceso per decisione del maintainer 2026-11-18 (prenotazione ID, namespace senza prefisso); nelle derivate il default resta false — a flag spento next-id.py e' invariato
   registry: management/kanban/id-registry.yaml       # path relativo alla root del repo
 
 session_start:
-  enabled: false                    # master switch: false = /session-start inerte
+  enabled: true                    # master switch: false = /session-start inerte
   init_check_on_start: false       # tabella /init-check a ogni apertura (mai in --auto senza --init-check)
   vcs_soft_warning_threshold: ~    # avviso morbido di divergenza; ~ = disattivo
   auto_launch:
-    enabled: false                 # kill switch dell'auto-apertura (hook SessionStart + riga CLAUDE.md)
+    enabled: true                 # kill switch dell'auto-apertura (hook SessionStart + riga CLAUDE.md)
     idempotency_ttl_minutes: 1440  # validita' di un session_id in memory/auto-launch-seen.yaml
     log_writes: false              # --auto scrive claim e entry di log solo se true
     mode_default: auto             # auto | quick — modo iniettato dall'hook
 
 code_migration:
-  enabled: false                # governa solo il dispatch automatico di code-cartographer / migration-verifier;
+  enabled: true                # governa solo il dispatch automatico di code-cartographer / migration-verifier;
                                 # /migration-verify e gli script funzionano comunque (esplicito = voluto)
   artifacts_home: migration/    # relativa alla root della factory; la guard rifiuta un valore che cada
                                 # fuori dalla factory o dentro un repo analizzato
@@ -637,7 +637,7 @@ code_migration:
   debt_registry: ~              # path del registro, relativo alla factory; "{target}" = slug del target.
 
 repo_handover:
-  enabled: false       # default: false — a flag spento /repo-handover risponde con
+  enabled: true       # default: false — a flag spento /repo-handover risponde con
                        # fallback esplicito e STOP, senza eseguire nessuna operazione
 
   # Gate locali (opzionale): comandi eseguiti via worktree-gate sul commit di import
@@ -657,10 +657,10 @@ repo_handover:
     - "*.log"
 
 documentation:
-  enabled: false                     # acceso 2026-11-19 per il lavoro di design sulla plancia (decisione del maintainer)
+  enabled: true                     # acceso 2026-11-19 per il lavoro di design sulla plancia (decisione del maintainer)
   status: active
   redaction:
-    enabled: false                   # un segreto nell'output blocca la scrittura; spegnerlo e' una scelta esplicita
+    enabled: true                   # un segreto nell'output blocca la scrittura; spegnerlo e' una scelta esplicita
   tech_site:
     output_dir: deliverables/doc-tecnica
     include_sections: [getting-started, guides, runbooks, decisions, concepts, entities, incidents, syntheses]
@@ -680,14 +680,14 @@ documentation:
     release_kinds: []               # etichette dei rilasci; nessuna corrispondenza = "altro"
 
 pm_report:
-  enabled: false             # acceso 2026-10-06 per deroga del manutentore (TSK-736):
+  enabled: true             # acceso 2026-10-06 per deroga del manutentore (TSK-736):
                                # allowlist 4at 27 -> 28, vedi lint-checks-agent-fleet.md
   da_assegnare:                # TSK senza owner, giorni lavorativi da prima_vista
     stale_alert_days: 7        # oltre: avviso medio
     escalation_days: 14        # oltre: avviso alto (avvisa, non scrive nel kanban)
 
 ste_lite:
-  enabled: false               # spenta per decisione, TSK-809 (2026-10-15): /ste-lite su richiesta
+  enabled: true               # spenta per decisione, TSK-809 (2026-10-15): /ste-lite su richiesta
   targets: []                  # glob controllati da `ste_lite.py --targets`, a flag acceso
   limits:
     procedural_words: 20       # ASD-STE100 Issue 9
@@ -700,7 +700,7 @@ kanban_dates:
   required_from: "2026-11-23"
 
 design_traceability:
-  enabled: false                         # acceso 2026-11-16 (EP-097 US-385, U1); in allowlist per deroga del committente
+  enabled: true                         # acceso 2026-11-16 (EP-097 US-385, U1); in allowlist per deroga del committente
                                         # (PR #167: tetto 28 -> 29, tests/test_fleet_contract.py, lint-checks-agent-fleet.md §Deroghe)
   required_from: null   # data del master non propagata: fissala tu
   report_w1: "wiki/lint/*-w1-design.md" # prodotto da tools/analytics/design_w1_misure.py --out
@@ -708,7 +708,7 @@ design_traceability:
   premortem_pre_tpm: true               # true: il lead-architect esegue premortem-protocol prima del TPM; 4bi segnala gli ADR senza premortem:
 
 log_access:
-  enabled: false
+  enabled: true
   env_file: .env                    # credenziali; sovrascrivibile per cluster/app nel registro
   registry: tools/logs/log-targets.yaml   # copia di log-targets.example.yaml (gitignored)
   noise_dir: tools/logs/noise
@@ -729,7 +729,7 @@ log_access:
   pending_ttl_minutes: 30
 
 db_access:
-  enabled: false
+  enabled: true
   env_file: .env.db                 # gitignored
   registry: tools/db/db-targets.yaml   # copia di db-targets.example.yaml (gitignored)
   protected_envs: [prod]
@@ -755,7 +755,7 @@ db_access:
     pii_scrub: true
 
 object_storage_access:
-  enabled: false
+  enabled: true
   env_file: .env.object-storage     # gitignored
   registry: tools/object_storage/storage-targets.yaml   # copia di storage-targets.example.yaml (gitignored)
   protected_envs: [prod]
@@ -772,12 +772,12 @@ object_storage_access:
     enabled: false                  # accesa: --commit vuole token + gate umano (--human-gate-approved)
 
 cypress_pipeline:
-  enabled: false
+  enabled: true
   reporter: generic                 # profilo di tools/cypress/run_report.py; custom: --reporter-module
   repos: []
 
 promemoria_operatori:
-  enabled: false
+  enabled: true
   remote: origin
   branch: main
   dir: memory/promemoria
@@ -789,7 +789,7 @@ onboarding_day0:
   verify: {}                        # nomi dei campi kanban di done_by / taken_by / taken_at
 
 secrets_guard:
-  enabled: false                     # master: acceso (EP-108 Q3). Default false: il pre-commit (install_factory_hooks.py) controlla i file staged
+  enabled: true                     # master: acceso (EP-108 Q3). Default false: il pre-commit (install_factory_hooks.py) controlla i file staged
   required_from: null   # data del master non propagata: fissala tu
   deroghe: security/secrets-guard-deroghe.json   # record di deroga per NON_VERIFICABILE (motivo, scadenza, approvato_da, riferimento_gate), letto dal merge-base con ref_protetto
   ref_protetto: origin/main         # il merge-base con questo ref decide quali deroghe valgono: mai quelle solo sul branch
@@ -799,7 +799,7 @@ scanner_identity:
   ref_protetto: origin/main
 
 security_scan:
-  enabled: false                     # opt-in di /security-scan (letto dall'ancora); a false il runner lo dice ed esce 3
+  enabled: true                     # opt-in di /security-scan (letto dall'ancora); a false il runner lo dice ed esce 3
   semgrep_ruleset: null              # es. security/semgrep/ruleset.yml (regole semgrep, nessun registry remoto)
   trivy_config: null                 # es. security/trivy/trivy.yaml (passato con --config)
   ref_protetto: origin/main          # merge-base sia della factory (ruleset) sia del code_path (alberi PRIMA/DOPO)

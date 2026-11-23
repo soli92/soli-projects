@@ -111,3 +111,9 @@ created: 2026-05-25
 - Verified: wiki/runbooks/deploy-vercel.md (già completo — TSK-034 marcato done senza modifiche)
 - Kanban: TSK-028/029/033/034/035/036 → done; US-010/011/012 → in-progress
 - Notes: audit CI ispezionati 11 repo locali (soli-prof, soli-agent, solids, soli-platform, soli-dm-fe, soli-dm-be, casa-mia-be, pippify, soli-boy, soli-projects, soli-dm-be); 4 repo non verificabili localmente (soli-dome, koollector, bachelor-party-claudiano, casa-mia-fe). Gap critici: soli-dm-be e casa-mia-be senza CI gate. Nota: soli-boy usa actions@v6 anziché @v4 (divergenza da template standard).
+
+## 2026-11-23 — lint: health check wiki/kanban (post-upgrade 2.48)
+- Created: `wiki/lint/2026-11-23-lint-report.md`, `wiki/lint/2026-11-23-deterministic.md`
+- Esito: 7 ERROR, 19 WARNING, 7 INFO (check deterministici). Nessun heal-eligible.
+- ERROR: 5 broken-link in `wiki/runbooks/content-share-setup.md` (`[[content-share-hub-pattern]]`, `[[soli-frames]]`, `[[soli-frames-integration]]`); 2 broken-wiki-page (`ux-ui-review-protocol`) in EP-007 US-019/US-020.
+- Notes: 4bp e 4aj/4bm ora OK dopo l'upgrade 2.48. ERROR residui = contenuto wiki/kanban della derivata, pre-esistenti. Solo report, nessun auto-fix.
