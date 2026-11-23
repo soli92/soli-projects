@@ -25,9 +25,9 @@ pattern_section: "§32"
 > `factory.config.yaml`, aggiunta secret al repo e verifica end-to-end.
 >
 > Per il contratto di dispatch e l'architettura del hub vedere
-> [[content-share-hub-pattern]] (`wiki/concepts/content-share-hub-pattern.md`).
+> `content-share-hub-pattern` (`wiki/concepts/content-share-hub-pattern.md`).
 > Per i dettagli tecnici dell'integrazione soli-frames vedere
-> [[soli-frames-integration]] (`wiki/sources/soli-frames-integration.md`).
+> `soli-frames-integration` (`wiki/sources/soli-frames-integration.md`).
 
 ---
 
@@ -271,10 +271,10 @@ sia sull'hub che su tutte le factory consumatrici.
 
 ## §7 — Riferimenti correlati
 
-- [[content-share-hub-pattern]] — `wiki/concepts/content-share-hub-pattern.md`:
+- `content-share-hub-pattern` — `wiki/concepts/content-share-hub-pattern.md`:
   architettura del pattern hub, pipeline dispatch→GHA→PR→Vercel, invarianti R.CS1-R.CS4
-- [[soli-frames]] — `wiki/entities/soli-frames.md`:
+- `soli-frames` — `wiki/entities/soli-frames.md`:
   entita' soli-frames, feature status US-021..025, URL viewer di produzione
-- [[soli-frames-integration]] — `wiki/sources/soli-frames-integration.md`:
+- `soli-frames-integration` — `wiki/sources/soli-frames-integration.md`:
   contratto pubblico di integrazione (INTEGRATION.md US-025), payload schema completo,
   esempi shell, risposta attesa 204 No Content

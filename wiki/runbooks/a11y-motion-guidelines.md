@@ -1,3 +1,14 @@
+---
+id: a11y-motion-guidelines
+type: runbook
+title: "Accessibility e Motion — Linee guida SoliDS"
+status: current
+created: 2026-06-25
+updated: 2026-11-23
+sources: ["solids/docs/foundations/accessibility-and-motion.mdx"]
+tags: [a11y, motion, design-system, solids, wcag, runbook]
+---
+
 # Runbook: Accessibility e Motion — Linee guida SoliDS
 
 Fonte primaria: `solids/docs/foundations/accessibility-and-motion.mdx` (repo solids v1.14.1).

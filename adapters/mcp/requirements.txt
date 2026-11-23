@@ -1,0 +1,10 @@
+# adapters/mcp/requirements.txt — Factory-as-MCP-Server (EP-058, v2.39)
+# Il pin dell'SDK si aggiorna in base agli advisory (OSV) e le transitive stanno in constraints.txt.
+# Le versioni di protocollo parlate dal bridge sono quelle di mcp.shared.version.SUPPORTED_PROTOCOL_VERSIONS
+# dell'SDK installato: il manifest le elenca in mcp_protocol_versions e un test le confronta.
+# Procedura di aggiornamento: wiki/runbooks/mcp-server.md.
+# Compatibilità: Python >= 3.10
+mcp>=1.28.1,<2
+PyYAML>=6,<7  # importato da server.py e resources/wiki.py, non dichiarato da mcp
+# Vincoli bloccati delle dipendenze transitive
+-c constraints.txt

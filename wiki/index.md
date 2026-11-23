@@ -65,7 +65,7 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 | Agentic Value Investor | [[agentic-value-investor-application]] |
 | Wise Planeswalker | [[wise-planeswalker]] |
 
-### Concepts (`wiki/concepts/`) — 6 pagine
+### Concepts (`wiki/concepts/`) — 7 pagine
 
 - [[design-system-solids]] — @soli92/solids: token, CSS, Tailwind preset, Storybook, temi, registry
 - [[rag-pipeline]] — RAG multi-corpus: soli-prof + soli-agent, Voyage embeddings, RRF
@@ -73,6 +73,8 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 - [[supabase-integration]] — pgvector, Auth, Realtime, shared project, namespace isolation
 - [[cross-repo-webhooks]] — Webhook push GitHub → soli-prof per re-ingest automatico HMAC
 - [[pwa-patterns]] — Progressive Web App patterns (manifest, service worker, icone)
+- [[ux-ui-review-protocol]] — Capability UX/UI Review & Design (rubrica anti-soggettività, skill `ux-ui-review-protocol`)
+
 
 ### Entities (`wiki/entities/`) — 3 pagine
 
@@ -80,7 +82,7 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 - [[supabase]] — Backend-as-a-service (DB, Auth, Realtime, pgvector)
 - [[anthropic-claude]] — LLM primario dell'ecosistema (Haiku, Sonnet, Opus)
 
-### Runbooks (`wiki/runbooks/`) — 7 runbook
+### Runbooks (`wiki/runbooks/`) — 10 runbook
 
 - [[deploy-vercel]] — Deploy frontend/fullstack su Vercel (auto-deploy da `main`, fallback CLI)
 - [[deploy-render]] — Deploy backend Express su Render (render.yaml, cold start, rollback)
@@ -89,6 +91,10 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 - [[uptime-monitoring]] — Monitoring uptime: Vercel Analytics, Render health check, GitHub Actions scheduled
 - [[rag-ingest]] — Ingest corpus RAG soli-prof (CLI, HTTP, admin panel, webhook GitHub)
 - [[npm-release]] — Release `@soli92/solids` su npm tramite `semantic-release` e GitHub Actions
+- [[a11y-motion-guidelines]] — Accessibilità e motion: linee guida SoliDS (consumer per i progetti)
+- [[content-share-setup]] — Setup della capability Content Share nelle factory derivate (EP-048)
+- [[semantic-drift-prerequisites]] — Semantic Drift Detection: prerequisiti e configurazione
+
 
 ### Syntheses (`wiki/syntheses/`) — 3 pagine
 
@@ -101,6 +107,7 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 - `wiki/query/` — risposte a domande persistite
 - `wiki/lint/` — report di health check
   - `ci-coverage-audit-2026-06-25.md` — audit conformità CI/CD per repo soli92 (EP-004 TSK-029)
+- [[gaps]] — canale di feedback-loop append-only (gap di knowledge base da colmare)
 
 #### Lint — report pubblicati
 
@@ -109,6 +116,8 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 | 2026-06-25 | [[lint-2026-06-25]] | Health check generale KB | EP-001 |
 | 2026-06-25 | [[solids-audit-2026-06-25]] | SoliDS design tokens + registry audit | EP-001 US-001 |
 | 2026-06-25 | [[shadcn-registry-audit-2026-06-25]] | shadcn/ui registry mapping | EP-001 TSK-006 |
+| 2026-11-23 | [[2026-11-23-lint-report]] | Health check wiki/kanban post-upgrade 2.48 | — |
+
 | 2026-06-25 | [[themes-coverage-audit-2026-06-25]] | Themes coverage cross-repo | EP-001 TSK-007 |
 | 2026-06-25 | [[brand-assets-audit-2026-06-25]] | Brand assets audit | EP-001 TSK-009 |
 | 2026-06-25 | [[rag-perf-analysis-2026-06-25]] | RAG latency benchmark methodology | EP-003 TSK-019 |

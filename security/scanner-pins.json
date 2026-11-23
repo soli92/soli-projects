@@ -1,0 +1,34 @@
+{
+  "gitleaks": [
+    {
+      "path": "/opt/homebrew/bin/gitleaks",
+      "sha256": "f414bc2fb952be6c9072b75cb411e3368614ef4b16d48dbd9ad238034afd2302",
+      "version": "8.30.1",
+      "nota": "macOS arm64, Homebrew (master). Misurato il 2026-11-19 con scanner_identity.py --misura"
+    }
+  ],
+  "osv-scanner": [
+    {
+      "path": "/opt/homebrew/bin/osv-scanner",
+      "sha256": "1b56388b7e26985969557b52e82170579733ea7da86b282701164fda817a4f8c",
+      "version": "2.7.1",
+      "nota": "macOS arm64, Homebrew (master). Misurato il 2026-11-19 con scanner_identity.py --misura"
+    }
+  ],
+  "trivy": [
+    {
+      "path": "/opt/homebrew/bin/trivy",
+      "sha256": "f1df5812e35a16cca9947b975697fa23c6175eb23041272827ae11e34f45fef9",
+      "version": "0.76.2",
+      "nota": "macOS arm64, Homebrew (master). Misurato il 2026-11-19 con scanner_identity.py --misura"
+    }
+  ],
+  "semgrep": [
+    {
+      "path": "/opt/homebrew/bin/semgrep",
+      "sha256": "47391f157332bf5ca64f46233e9346916156b1faece0d61036eeb276b1fcbd80",
+      "version": "1.186.0",
+      "nota": "macOS arm64, Homebrew (master). Misurato il 2026-11-19 con scanner_identity.py --misura"
+    }
+  ]
+}

@@ -69,7 +69,12 @@ Fix suggerito: creare `wiki/concepts/ux-ui-review-protocol.md` o correggere il c
 
 - Già risolti dai fix dell'upgrade 2.48: **4bp** (agenti senza `reparto:`) e **4aj/4bm**
   (`model:` fuori registro) — entrambi ora `OK`.
+- **Fix post-lint (2026-11-23)**: risolti 4ax (submodule ignore), tutti i broken-link
+  (de-link + pagina `ux-ui-review-protocol`), orphan (index aggiornato), staleness
+  (frontmatter `a11y-motion-guidelines`), roll-up (US-002/EP-002/EP-007 → done),
+  schema-coverage (`schema_local_keys`). Esito: **0 ERROR, 2 WARNING**.
 - Gli ERROR residui sono **contenuto della wiki/kanban della derivata** (pagine mancanti),
   pre-esistenti all'upgrade; non riguardano il framework.
 - Check non deterministici (2 citazioni, 4c–4f config, 4g scheduler, 4m risk, citation audit)
   restano a lettura e non sono inclusi in questo report.
+

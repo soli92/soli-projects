@@ -1,0 +1,47 @@
+# adapters/mcp/manifest.yaml — EP-058 Factory-as-MCP-Server (v2.39)
+# Adapter protocol-bridge: espone la factory come server MCP read-only via stdio.
+# Invariante R.MCP1 (ADR-MCP-002): nessun tool scrive su factory state.
+# Versioni di protocollo: derivate dall'SDK installato (mcp.shared.version.SUPPORTED_PROTOCOL_VERSIONS),
+# controllate da tests/test_stdio_protocol.py (ADR-MCP-005).
+name: mcp
+version: "0.1.0"
+maturity: partial
+contract_version: 2.39
+adapter_type: protocol-bridge
+runtime: python
+transport: stdio
+entry_point: server.py
+requires_config: mcp_server
+role_profile: viewer
+
+orchestration:
+  profile: external
+  features:
+    local_fs_read: true
+    local_fs_write: false
+    subagent_fanout: false
+    parallel_dispatch: false
+    hooks: false
+    mcp: true
+    shell: true
+  notes: |
+    Read-only MCP bridge (R.MCP1). No write tools. Started per-session by MCP client.
+
+mcp_protocol_versions: ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
+
+resources:
+  - wiki
+  - kanban
+  - config
+
+tools:
+  - query_wiki
+  - get_task
+  - lint_status
+
+description: >
+  Adapter protocol-bridge che espone la factory come server MCP (Model Context Protocol)
+  in sola lettura via stdio. Il server è avviato per-sessione dal client MCP (Cursor,
+  Claude Desktop) — nessun processo persistente, nessuna porta di rete. Invariante R.MCP1
+  non-bypassabile: nessun tool scrive su factory state. SDK: mcp>=1.28.1,<2 con lock; versioni di protocollo = quelle supportate dall'SDK (ADR-MCP-005).
+  [EP-058, v2.39, ADR-MCP-001..005]

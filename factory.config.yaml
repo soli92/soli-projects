@@ -830,3 +830,9 @@ ingest_agent_tools:
 
 settings_paths_check:
   required_from: null   # data del master non propagata: fissala tu
+
+# Chiavi top-level proprie di questa factory, assenti dallo schema per scelta
+# (check-config-schema-coverage le riporta come INFO, non ERROR — EP-072).
+schema_local_keys:
+  - premortem            # blocco locale (non previsto dal master 2.48)
+  - cross_project_repos  # elenco dei repo cross-progetto indicizzati da soli-projects
