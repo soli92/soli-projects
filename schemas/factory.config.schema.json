@@ -1,0 +1,1645 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "factory.config.schema.json",
+  "title": "Factory Config Schema",
+  "description": "Validation schema for factory.config.yaml (soli-multi-agents-factory v2.33)",
+  "type": "object",
+  "properties": {
+
+    "pattern_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "Current PATTERN version (X.Y format, e.g. 2.33)"
+    },
+
+    "models": {
+      "type": "object",
+      "description": "Central Model Registry (v2.27): single place for model IDs of all agents",
+      "properties": {
+        "routing": {
+          "type": "object",
+          "description": "Tier semantics: fast/default/deep",
+          "properties": {
+            "tier_fast":    { "type": "string", "description": "Model for mechanical tasks (e.g. claude-haiku-*)" },
+            "tier_default": { "type": "string", "description": "Model for general tasks (e.g. claude-sonnet-*)" },
+            "tier_deep":    { "type": "string", "description": "Model for complex reasoning (e.g. claude-opus-*)" }
+          }
+        },
+        "overrides": {
+          "type": "object",
+          "description": "Override for specific agents that deviate from the natural tier",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+
+    "adapters": {
+      "type": "array",
+      "description": "Runtime adapters installed in the factory (PATTERN §12)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name":     { "type": "string", "description": "Adapter slug (e.g. claude, cursor, aider)" },
+          "folder":   { "type": "string", "description": "Scaffolding folder (e.g. .claude, .cursor)" },
+          "maturity": {
+            "type": "string",
+            "enum": ["full", "partial", "manifest-only"],
+            "description": "Adapter maturity"
+          }
+        },
+        "required": ["name", "folder", "maturity"]
+      }
+    },
+
+    "topology": {
+      "type": "string",
+      "enum": ["knowledge-only", "plan-only", "full-stack-agents", "hybrid-be-agents", "hybrid-fe-agents", "custom"],
+      "description": "Factory topology — determines which dev agents are active (PATTERN §13)"
+    },
+
+    "code_paths": {
+      "type": "array",
+      "description": "List of target repositories/paths with distinct scopes (v2.12 multi-repo, PATTERN §13)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Unique slug — used as target: in TSK" },
+          "path": { "type": "string", "description": "Path relative to factory repo or absolute" },
+          "layers": {
+            "type": "array",
+            "description": "TSK layers that point to this entry",
+            "items": {
+              "type": "string",
+              "enum": ["be", "fe", "db", "qa", "infra", "docs"]
+            }
+          },
+          "tags": {
+            "type": "array",
+            "description": "Optional descriptive tags",
+            "items": { "type": "string" }
+          },
+          "vcs": {
+            "type": "object",
+            "description": "VCS configuration for this entry",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["monorepo", "submodule", "sibling", "external", "none"]
+              },
+              "submodule_path":   { "type": "string" },
+              "remote_url":       { "type": "string" },
+              "branch_strategy":  { "type": "string" },
+              "commit_coupling":  { "type": "string" },
+              "base_branch":      { "type": "string" },
+              "branch_awareness": {
+                "type": "object",
+                "properties": {
+                  "enabled":       { "type": "boolean" },
+                  "preflight":     { "type": "boolean" },
+                  "dispatch_gate": {
+                    "description": "off (YAML boolean false)|warn|block — dev-protocol Phase 0 gate",
+                    "anyOf": [{"type": "boolean"}, {"type": "string", "enum": ["warn", "block"]}]
+                  },
+                  "auto_align": {
+                    "description": "off (YAML boolean false)|propose",
+                    "anyOf": [{"type": "boolean"}, {"type": "string", "enum": ["propose"]}]
+                  },
+                  "drift_check":   { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "required": ["name", "path"]
+      }
+    },
+
+    "code_path": {
+      "type": "string",
+      "description": "Legacy single-repo path (backward compat v2.7-v2.11; auto-promoted to code_paths if code_paths absent)"
+    },
+
+    "vcs": {
+      "type": "object",
+      "description": "Top-level VCS configuration — valid only in legacy single-repo mode (v2.8)",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["monorepo", "submodule", "sibling", "external", "none"]
+        },
+        "submodule_path":  { "type": "string" },
+        "remote_url":      { "type": "string" },
+        "branch_strategy": { "type": "string" },
+        "commit_coupling": { "type": "string" },
+        "base_branch":     { "type": "string" },
+        "branch_awareness": {
+          "type": "object",
+          "properties": {
+            "enabled":       { "type": "boolean" },
+            "preflight":     { "type": "boolean" },
+            "dispatch_gate": {
+              "description": "off (YAML boolean false)|warn|block",
+              "anyOf": [{"type": "boolean"}, {"type": "string", "enum": ["warn", "block"]}]
+            },
+            "auto_align": {
+              "description": "off (YAML boolean false)|propose",
+              "anyOf": [{"type": "boolean"}, {"type": "string", "enum": ["propose"]}]
+            },
+            "drift_check":   { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "stack_mode": {
+      "type": "string",
+      "enum": ["manual", "guided", "auto"],
+      "description": "Technology stack selection mode"
+    },
+
+    "routing": {
+      "type": "object",
+      "description": "TSK → consumer routing per layer (agent | human). Per-TSK override allowed.",
+      "properties": {
+        "be":    { "type": "string", "enum": ["agent", "human"] },
+        "fe":    { "type": "string", "enum": ["agent", "human"] },
+        "db":    { "type": "string", "enum": ["agent", "human"] },
+        "qa":    { "type": "string", "enum": ["agent", "human"] },
+        "infra": { "type": "string", "enum": ["agent", "human"] },
+        "docs":  { "type": "string", "enum": ["agent", "human"] }
+      },
+      "additionalProperties": { "type": "string", "enum": ["agent", "human"] }
+    },
+
+    "stack": {
+      "type": "object",
+      "description": "Selected stack (source-of-truth: raw/tech_stack.md)",
+      "properties": {
+        "backend":  { "type": "string" },
+        "frontend": { "type": "string" },
+        "database": { "type": "string" },
+        "qa":       { "type": "string" },
+        "infra":    { "type": "string" }
+      }
+    },
+
+    "kanban_publish": {
+      "type": "object",
+      "description": "Push-only mirror of EP/US/TSK to external tool (v2.10, PATTERN §17)",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["none", "github", "gitlab", "jira", "linear", "custom"],
+          "description": "Kanban publish provider"
+        },
+        "target":     { "type": "string", "description": "Destination (e.g. org/repo for GitHub)" },
+        "auth_env":   { "type": "string", "description": "Environment variable name containing the authentication token" },
+        "mode":       { "type": "string", "enum": ["push-only"], "description": "Sync mode (push-only in v2.10)" },
+        "batch_limit": { "type": "integer", "minimum": 1, "description": "Max CREATE+UPDATE per run without second human gate" },
+        "mapping": {
+          "type": "object",
+          "description": "Kanban entity → provider entity mapping",
+          "properties": {
+            "epic_to":   { "type": "string" },
+            "story_to":  { "type": "string" },
+            "task_to":   { "type": "string" },
+            "sprint_to": { "type": "string" }
+          }
+        },
+        "labels": {
+          "type": "object",
+          "description": "Labels to apply on entities created in the provider",
+          "properties": {
+            "epic":             { "type": "string" },
+            "story":            { "type": "string" },
+            "task":             { "type": "string" },
+            "layer_prefix":     { "type": "string" },
+            "milestone_prefix": { "type": "string" }
+          }
+        },
+        "filter": {
+          "type": "object",
+          "description": "Filters for selecting entities to publish",
+          "properties": {
+            "only_consumer": { "type": "string", "enum": ["any", "agent", "human"] },
+            "only_status":   { "type": "string", "enum": ["any", "todo", "in-progress", "done"] }
+          }
+        }
+      }
+    },
+
+    "scheduler": {
+      "type": "object",
+      "description": "DAG-based parallel scheduler (v2.11, PATTERN §18)",
+      "properties": {
+        "enabled":                { "type": "boolean", "description": "true → parallel wave dispatch" },
+        "max_parallel":           { "type": "integer", "minimum": 1, "maximum": 10, "description": "Fan-out cap per turn" },
+        "parallel_gate_threshold":{ "type": "integer", "minimum": 1, "description": "Human gate threshold for parallel sub-agents" },
+        "code_path_conflict": {
+          "type": "string",
+          "enum": ["strict", "warn", "off"],
+          "description": "Policy on glob overlap among candidate TSKs"
+        },
+        "empty_code_path_policy": {
+          "type": "string",
+          "enum": ["serial", "parallel"],
+          "description": "Behavior for TSK with empty code_path"
+        },
+        "domains": {
+          "type": "object",
+          "description": "Opt-in/out per parallelism domain",
+          "properties": {
+            "ingest":           { "type": "boolean" },
+            "develop":          { "type": "boolean" },
+            "lint":             { "type": "boolean" },
+            "query":            { "type": "boolean" },
+            "plan":             { "type": "boolean" },
+            "design":           { "type": "boolean" },
+            "publish":          { "type": "boolean" },
+            "sync":             { "type": "boolean" },
+            "review":           { "type": "boolean" },
+            "premortem":        { "type": "boolean" },
+            "visual-oracle":    { "type": "boolean" },
+            "a11y":             { "type": "boolean" },
+            "ux-ui-review":     { "type": "boolean" },
+            "functional-oracle":{ "type": "boolean" },
+            "analytics":        { "type": "boolean" },
+            "prototype":        { "type": "boolean" }
+          },
+          "additionalProperties": { "type": "boolean" }
+        }
+      }
+    },
+
+    "code_quality": {
+      "type": "object",
+      "description": "Code Quality Review Layer — CQRL (v2.12, PATTERN §19)",
+      "properties": {
+        "enabled":        { "type": "boolean", "description": "Master switch CQRL" },
+        "max_iterations": { "type": "integer", "minimum": 1, "description": "Bound review loop (R.Q4, default 3)" },
+        "thresholds": {
+          "type": "object",
+          "properties": {
+            "confidence_min":       { "type": "number", "minimum": 0, "maximum": 1 },
+            "batching_split":       { "type": "integer", "minimum": 1 },
+            "pass_rate_warn":       { "type": "number", "minimum": 0, "maximum": 1 },
+            "false_positive_warn":  { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "passes": {
+          "type": "object",
+          "description": "Review passes opt-in/out",
+          "properties": {
+            "idiomaticity":      { "type": "boolean" },
+            "design":            { "type": "boolean" },
+            "robustness":        { "type": "boolean" },
+            "premortem-on-merge":{ "type": "boolean" },
+            "accessibility":     { "type": "boolean" }
+          }
+        },
+        "router": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "enum": ["all-in-one", "severity-tiered", "split-by-area"]
+            },
+            "max_diff_lines": { "type": "integer", "minimum": 1 },
+            "ordering":       { "type": "string" },
+            "layer_filter": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["be", "fe", "db", "qa", "infra", "docs"] }
+            }
+          }
+        },
+        "ruleset": {
+          "type": "object",
+          "properties": {
+            "path":  { "type": "string" },
+            "tiers": { "type": "array", "items": { "type": "string" } },
+            "evolve": {
+              "type": "object",
+              "properties": {
+                "enabled":      { "type": "boolean" },
+                "cadence_days": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        },
+        "reports": {
+          "type": "object",
+          "properties": {
+            "path":               { "type": "string" },
+            "retain_iterations":  { "type": "integer", "minimum": 1 },
+            "digest_cadence":     { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "fe_correctness": {
+      "type": "object",
+      "description": "FE Correctness Layer — visual oracle and FE correctness (v2.17, EP-005/006)",
+      "properties": {
+        "enabled":             { "type": "boolean", "description": "Master switch visual oracle" },
+        "max_iterations":      { "type": "integer", "minimum": 1 },
+        "viewports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name":  { "type": "string" },
+              "width": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["name", "width"]
+          }
+        },
+        "themes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "checks":               { "type": "array", "items": { "type": "string" } },
+        "state_matrix_inject":  { "type": "boolean" },
+        "granularity_lint":     { "type": "boolean" },
+        "granularity": {
+          "type": "object",
+          "properties": {
+            "max_estimate_hours": { "type": "number", "minimum": 0 },
+            "max_states":         { "type": "integer", "minimum": 1 }
+          }
+        },
+        "dispatch_gate": { "type": "boolean" },
+        "ssr_aware": {
+          "type": "object",
+          "properties": {
+            "enabled":   { "type": "boolean" },
+            "framework": { "type": "string" }
+          }
+        },
+        "functional_oracle": {
+          "type": "object",
+          "properties": {
+            "enabled":              { "type": "boolean" },
+            "max_iterations":       { "type": "integer", "minimum": 1 },
+            "critic":               { "type": "string", "enum": ["advisory", "off"] },
+            "acceptance_spec_glob": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "a11y": {
+      "type": "object",
+      "description": "Accessibility Testing Layer WCAG 2.2 AA (v2.18, EP-007)",
+      "properties": {
+        "enabled":              { "type": "boolean", "description": "Master switch EP-007" },
+        "agent":                { "type": "boolean" },
+        "standard":             { "type": "string", "description": "axe-core WCAG target tag (e.g. wcag22aa)" },
+        "severity_threshold": {
+          "type": "string",
+          "enum": ["critical", "major", "minor", "none"]
+        },
+        "required_on_fe_done":  { "type": "boolean" },
+        "fail_ci_on":           { "type": "string" },
+        "include_interactive":  { "type": "boolean" },
+        "fallback_non_web":     { "type": "string" }
+      }
+    },
+
+    "ux_ui": {
+      "type": "object",
+      "description": "UX/UI Review & Design Layer (v2.18, EP-008)",
+      "properties": {
+        "enabled":                   { "type": "boolean", "description": "Master switch EP-008" },
+        "max_iterations":            { "type": "integer", "minimum": 1 },
+        "rubric_strict":             { "type": "boolean" },
+        "design_system_path":        { "type": "string" },
+        "default_viewports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name":  { "type": "string" },
+              "width": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "agents": {
+          "type": "object",
+          "properties": {
+            "reviewer": { "type": "boolean" },
+            "designer": { "type": "boolean" }
+          }
+        },
+        "required_on_fe_done":             { "type": "boolean" },
+        "lint_check_4q":                   { "type": "boolean" },
+        "parallel_during_conditional":     { "type": "boolean" },
+        "delegate_a11y_to_ep007":          { "type": "boolean" }
+      }
+    },
+
+    "analytics": {
+      "type": "object",
+      "description": "Task Analytics Layer — measurement, estimation, dogfooding, token ledger (v2.18, EP-009/010/013/022)",
+      "properties": {
+        "measurement": {
+          "type": "object",
+          "description": "Measurement layer (EP-009)",
+          "properties": {
+            "enabled":                    { "type": "boolean" },
+            "agent":                      { "type": "boolean" },
+            "store":                      { "type": "string", "enum": ["jsonl", "sqlite"] },
+            "rotation":                   { "type": "string", "enum": ["monthly", "weekly", "daily"] },
+            "compress_older_than_months": { "type": "integer", "minimum": 0 },
+            "jsonl_scan_warn_lines":      { "type": "integer", "minimum": 1 },
+            "event_store_path":           { "type": "string" },
+            "pricing_table_path":         { "type": "string" },
+            "rate_card_path":             { "type": "string" },
+            "rate_basis":                 { "type": "string", "enum": ["fully-loaded", "bill-rate"] },
+            "report_compression_savings": { "type": "boolean" },
+            "min_aggregation_n":          { "type": "integer", "minimum": 1 },
+            "operational_show_actor_id":  { "type": "boolean" },
+            "actors_map":                 { "type": "object" },
+            "tools_dir":                  { "type": "string" },
+            "drift_warn_days":            { "type": "integer", "minimum": 1 },
+            "required_on_done":           { "type": "boolean" },
+            "granularity":                { "type": "string", "enum": ["tsk", "wave", "tool"] }
+          }
+        },
+        "estimation": {
+          "type": "object",
+          "description": "Estimation layer (EP-010)",
+          "properties": {
+            "enabled":                           { "type": "boolean" },
+            "agent":                             { "type": "boolean" },
+            "rcf_min_samples":                   { "type": "integer", "minimum": 0 },
+            "rcf_low_confidence_threshold":      { "type": "integer", "minimum": 0 },
+            "rcf_medium_confidence_threshold":   { "type": "integer", "minimum": 0 },
+            "rcf_high_confidence_threshold":     { "type": "integer", "minimum": 0 },
+            "similarity_factor":                 { "type": "object" },
+            "default_contingency_pct":           { "type": "number", "minimum": 0 },
+            "default_M_per_layer":               { "type": "object" },
+            "default_model":                     { "type": "string" },
+            "include_compression_in_assumptions":{ "type": "boolean" },
+            "monte_carlo": {
+              "type": "object",
+              "properties": {
+                "runtime":         { "type": "string", "enum": ["python", "typescript", "none"] },
+                "iterations":      { "type": "integer", "minimum": 1 },
+                "ts_max_iterations":{ "type": "integer", "minimum": 1 },
+                "seed":            {}
+              }
+            },
+            "required_on_kickoff": { "type": "boolean" }
+          }
+        },
+        "dogfooding": {
+          "type": "object",
+          "description": "Analytics dogfooding (EP-013) — meta-framework repo only",
+          "properties": {
+            "enabled":              { "type": "boolean" },
+            "privacy_policy_path":  { "type": "string" },
+            "runbook_path":         { "type": "string" },
+            "baseline_reports_path":{ "type": "string" },
+            "lock_strategy":        { "type": "string" },
+            "lock_timeout_seconds": { "type": "integer", "minimum": 0 },
+            "idempotency_strategy": { "type": "string" }
+          }
+        },
+        "token_ledger": {
+          "type": "object",
+          "description": "Token Ledger (v2.21, EP-022) — inline economic visibility",
+          "properties": {
+            "enabled":               { "type": "boolean" },
+            "display_mode":          { "type": "string", "enum": ["compact", "full"] },
+            "show_cache_savings":    { "type": "boolean" },
+            "auto_call_on_wave_close":{ "type": "boolean" },
+            "pricing_fallback":      { "type": "string" }
+          }
+        },
+        "sprint_progress": {
+          "type": "object",
+          "description": "Sprint Progress Signal (v2.30, EP-043)",
+          "properties": {
+            "enabled":               { "type": "boolean" },
+            "velocity_rolling_days": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+
+    "release_governance": {
+      "type": "object",
+      "description": "Release Governance — battle-test gate for meta-framework release (v2.19, EP-012)",
+      "properties": {
+        "enabled":                    { "type": "boolean" },
+        "min_run_reports":            { "type": "integer", "minimum": 1 },
+        "bypass_allowed":             { "type": "boolean" },
+        "bypass_sla_releases":        { "type": "integer", "minimum": 1 },
+        "changelog_section_required": { "type": "boolean" },
+        "battle_test_gate": {
+          "type": "object",
+          "properties": {
+            "enabled":             { "type": "boolean" },
+            "mode":                { "type": "string", "enum": ["blocking", "warn"] },
+            "min_run_reports":     { "type": "integer", "minimum": 1 },
+            "bypass_allowed":      { "type": "boolean" },
+            "bypass_sla_releases": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+
+    "compression": {
+      "type": "object",
+      "description": "Two-axis Compression Layer — output (Caveman) + context (Graphify) (v2.14, PATTERN §20)",
+      "properties": {
+        "output": {
+          "type": "object",
+          "description": "Output axis (Phase 1) — agent-to-agent message compression",
+          "properties": {
+            "enabled":         { "type": "boolean" },
+            "provider":        { "type": "string" },
+            "install_command": { "type": "string" },
+            "policy_profile":  {
+              "type": "string",
+              "enum": ["conservative", "aggressive", "custom"]
+            },
+            "invariants": {
+              "type": "object",
+              "description": "R.C1 — non-overridable invariants (off in YAML = false in JSON)",
+              "properties": {
+                "to_user":              { "type": "boolean", "description": "Always off/false (R.C1)" },
+                "to_artifact":          { "type": "boolean", "description": "Always off/false (R.C1)" },
+                "propagate_resolution": { "type": "boolean", "description": "Always off/false (R.C1)" }
+              }
+            },
+            "channels": {
+              "type": "object",
+              "description": "Used only if policy_profile == custom",
+              "additionalProperties": { "type": "string", "enum": ["full", "ultra", "lite", "normal"] }
+            },
+            "chain_depth_downgrade":  { "type": "boolean" },
+            "chain_depth_threshold":  { "type": "integer", "minimum": 1 },
+            "cross_factory": {
+              "description": "R.C4 — always off/false cross-factory (YAML off = boolean false)",
+              "type": "boolean"
+            },
+            "drift_fallback": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "markers": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "audit_trail_for": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "decision_anchor": {
+              "type": "object",
+              "properties": { "enabled": { "type": "boolean" } }
+            },
+            "consistency_check": {
+              "type": "object",
+              "properties": {
+                "enabled":              { "type": "boolean" },
+                "trigger":              { "type": "string", "enum": ["per_handoff", "per_review_iter", "per_wave_close"] },
+                "token_budget_max":     { "type": "integer", "minimum": 1 },
+                "required_on_chain":    { "type": "boolean" }
+              }
+            },
+            "migration": {
+              "type": "object",
+              "properties": {
+                "strict":                      { "type": "boolean" },
+                "warn_threshold_chain_depth":  { "type": "integer", "minimum": 0 },
+                "warn_threshold_capabilities": { "type": "integer", "minimum": 0 },
+                "audit_after_upgrade":         { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "context": {
+          "type": "object",
+          "description": "Context axis (Phase 2) — context compression via Graphify",
+          "properties": {
+            "provider":  {
+              "type": "string",
+              "enum": ["none", "graphify-cloud", "graphify-ollama"]
+            },
+            "enabled":         { "type": "boolean" },
+            "package":         { "type": "string" },
+            "install_command": { "type": "string" },
+            "ollama": {
+              "type": "object",
+              "properties": {
+                "model":      { "type": "string" },
+                "vram_gb_min":{ "type": "number", "minimum": 0 }
+              }
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind":               { "type": "string", "enum": ["code_path", "wiki"] },
+                  "name":               { "type": "string" },
+                  "path":               { "type": "string" },
+                  "gitignore_patterns": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["kind"]
+              }
+            },
+            "update_strategy":       { "type": "string", "enum": ["incremental", "manual", "always"] },
+            "full_rebuild_cron":     { "type": "string" },
+            "drift_alert_days":      { "type": "integer", "minimum": 1 },
+            "full_rebuild_cost_warn":{ "type": "number", "minimum": 0 },
+            "ghost_duplicates_warn": { "type": "integer", "minimum": 0 },
+            "ci_strategy": {
+              "type": "object",
+              "properties": {
+                "mode":                   { "type": "string", "enum": ["cache-with-fallback", "disabled", "always-rebuild"] },
+                "cache_provider":         { "type": "string" },
+                "cache_key_prefix":       { "type": "string" },
+                "stale_threshold_hours":  { "type": "integer", "minimum": 1 },
+                "full_rebuild_on_demand": { "type": "boolean" }
+              }
+            },
+            "confidence_gating": {
+              "type": "object",
+              "properties": {
+                "executor": { "type": "array", "items": { "type": "string" } },
+                "explorer": { "type": "array", "items": { "type": "string" } },
+                "reviewer": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "mcp_server": {
+              "type": "object",
+              "properties": {
+                "enabled":       { "type": "boolean" },
+                "topology":      { "type": "string", "enum": ["per-agent", "shared"] },
+                "crg_tools_max": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "temporal": {
+      "type": "object",
+      "description": "Temporal layers — context injection, handoff protocol, state machine, budget governor, estimate protocol (EP-011/014/043)",
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Master switch EP-011 — prerequisite for all sub-blocks" },
+        "context_injection": {
+          "type": "object",
+          "description": "Temporal Context injection in system prompt (US-045, Pattern 1)",
+          "properties": {
+            "enabled":            { "type": "boolean" },
+            "time_source":        { "type": "string" },
+            "session_id_format":  { "type": "string" },
+            "helper_path":        { "type": "string" }
+          }
+        },
+        "handoff_protocol": {
+          "type": "object",
+          "description": "Temporal Handoff Block in every handoff (US-046, Pattern 4)",
+          "properties": {
+            "enabled":                       { "type": "boolean" },
+            "elapsed_ms_basis":              { "type": "string", "enum": ["wall-clock", "compute-only"] },
+            "use_reference_class":           { "type": "boolean" },
+            "handoff_required_on_wave_close":{ "type": "boolean" },
+            "context_summary_required":      { "type": "boolean" }
+          }
+        },
+        "state_machine": {
+          "type": "object",
+          "description": "State file per TSK (US-047, Pattern 3)",
+          "properties": {
+            "enabled":             { "type": "boolean" },
+            "activation_policy":   { "type": "string", "enum": ["estimate-xl", "always", "explicit-only"] },
+            "state_file_path":     { "type": "string" },
+            "source":              { "type": "string", "enum": ["standalone", "events"] },
+            "required_on_xl":      { "type": "boolean" },
+            "append_only_enforce": { "type": "boolean" }
+          }
+        },
+        "budget": {
+          "type": "object",
+          "description": "Temporal Budget Governor — economic bound of the loop (EP-014)",
+          "properties": {
+            "enabled":                { "type": "boolean" },
+            "token_budget_source":    { "type": "string", "enum": ["p85", "p50", "p95", "fixed"] },
+            "wave": {
+              "type": "object",
+              "properties": {
+                "enabled":              { "type": "boolean" },
+                "token_budget_source":  { "type": "string" },
+                "token_budget_fixed":   { "type": "integer", "minimum": 1 }
+              }
+            },
+            "tsk": {
+              "type": "object",
+              "properties": {
+                "enabled":              { "type": "boolean" },
+                "token_budget_source":  { "type": "string" },
+                "token_budget_fixed":   { "type": "integer", "minimum": 1 }
+              }
+            },
+            "sprint": {
+              "type": "object",
+              "properties": {
+                "enabled":              { "type": "boolean" },
+                "token_budget_source":  { "type": "string" },
+                "token_budget_fixed":   { "type": "integer", "minimum": 1 },
+                "sprint_source_file":   { "type": "string" }
+              }
+            },
+            "thresholds": {
+              "type": "object",
+              "properties": {
+                "green":  { "type": "number", "minimum": 0 },
+                "yellow": { "type": "number", "minimum": 0 },
+                "orange": { "type": "number", "minimum": 0 },
+                "red":    { "type": "number", "minimum": 0 }
+              }
+            },
+            "bootstrap": {
+              "type": "object",
+              "properties": {
+                "min_n":                { "type": "integer", "minimum": 1 },
+                "wave_default_tokens":  { "type": "integer", "minimum": 1 },
+                "very_cautious_mode":   { "type": "boolean" }
+              }
+            },
+            "required_on_wave_close": { "type": "boolean" },
+            "cost_per_1k_tokens":     {}
+          }
+        },
+        "estimate_protocol": {
+          "type": "object",
+          "description": "Adaptive elapsed/progress estimation (EP-043 US-152, Layer 3 Generative Time Model)",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "budget_ms": {
+              "type": "object",
+              "properties": {
+                "S":  { "type": "integer", "minimum": 1 },
+                "M":  { "type": "integer", "minimum": 1 },
+                "L":  { "type": "integer", "minimum": 1 },
+                "XL": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "thresholds": {
+              "type": "object",
+              "properties": {
+                "warn_time_ratio":       { "type": "number", "minimum": 0 },
+                "escalate_time_ratio":   { "type": "number", "minimum": 0 },
+                "escalate_confidence_min":{ "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "adoption_profile": {
+      "type": "string",
+      "enum": ["minimal", "standard", "full"],
+      "description": "PATTERN view exposed to maintainer / newcomer (v2.19, EP-016)"
+    },
+
+    "complexity_budget": {
+      "type": "object",
+      "description": "Subtractive PATTERN governance — N:1 rule for ## top-level sections (v2.19, EP-016)",
+      "properties": {
+        "n":                   { "type": "integer", "minimum": 1, "description": "Recalibrated N:1 ratio" },
+        "required_on_release": { "type": "boolean", "description": "ERROR on minor/major release with violated N:1 ratio" }
+      }
+    },
+
+    "design_intelligence": {
+      "type": "object",
+      "description": "Design Intelligence Layer (v2.21, EP-019, PATTERN §24) — art-director DSL + LLM-Generator Separation + Critic/Judge",
+      "properties": {
+        "enabled":                  { "type": "boolean", "description": "Master switch EP-019 — requires ux_ui.enabled: true" },
+        "art_director":             { "type": "boolean" },
+        "generator_tool":           { "type": "string", "enum": ["none", "plop", "yeoman"] },
+        "critic_enabled":           { "type": "boolean" },
+        "rubric_intention_economy": { "type": "boolean" }
+      }
+    },
+
+    "prototyping": {
+      "type": "object",
+      "description": "Prototype Generation Layer (v2.25, EP-035, PATTERN §27) — adaptive cascade figma→penpot→react→html",
+      "properties": {
+        "enabled":          { "type": "boolean", "description": "Master switch EP-035" },
+        "backend":          { "type": "string", "enum": ["auto", "html", "react", "figma", "penpot"] },
+        "fallback_chain": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["html", "react", "figma", "penpot"] }
+        },
+        "degrade_policy":   { "type": "string", "enum": ["notify", "strict"] },
+        "fidelity":         { "type": "string", "enum": ["static", "interactive", "animated"] },
+        "design_source":    { "type": "string" },
+        "art_director":     { "type": "string", "enum": ["inherit", "on", "off"] },
+        "output_path":      { "type": "string" },
+        "oracle_handoff":   { "type": "boolean" },
+        "scheduler_domain": { "type": "string" },
+        "backends": {
+          "type": "object",
+          "properties": {
+            "html": {
+              "type": "object",
+              "properties": {
+                "css_strategy": { "type": "string", "enum": ["tailwind-cdn", "inline", "vanilla"] },
+                "single_file":  { "type": "boolean" }
+              }
+            },
+            "react": {
+              "type": "object",
+              "properties": {
+                "component_lib": { "type": "string" },
+                "storybook":     { "type": "boolean" },
+                "target":        {}
+              }
+            },
+            "figma": {
+              "type": "object",
+              "properties": {
+                "mcp_server": { "type": "string" },
+                "file_key":   { "type": "string" }
+              }
+            },
+            "penpot": {
+              "type": "object",
+              "properties": {
+                "mcp_server":   { "type": "string" },
+                "instance_url": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "qa_layer": {
+      "type": "object",
+      "description": "QA layers — flakiness detection (EP-027), test self-healing (EP-028), failure taxonomy (EP-029)",
+      "properties": {
+        "failure_taxonomy": {
+          "type": "object",
+          "properties": { "enabled": { "type": "boolean" } }
+        },
+        "flakiness_detection": {
+          "type": "object",
+          "properties": {
+            "enabled":                  { "type": "boolean" },
+            "score_threshold":          { "type": "number", "minimum": 0, "maximum": 1 },
+            "release_threshold":        { "type": "number", "minimum": 0, "maximum": 1 },
+            "rolling_window":           { "type": "integer", "minimum": 1 },
+            "release_consecutive_runs": { "type": "integer", "minimum": 1 },
+            "stale_threshold":          { "type": "integer", "minimum": 1 }
+          }
+        },
+        "test_healing": {
+          "type": "object",
+          "properties": {
+            "enabled":              { "type": "boolean" },
+            "max_attempts":         { "type": "integer", "minimum": 1 },
+            "auto_apply_threshold": { "type": "number", "minimum": 0, "maximum": 1 },
+            "propose_threshold":    { "type": "number", "minimum": 0, "maximum": 1 },
+            "healing_invariants": {
+              "type": "object",
+              "properties": {
+                "acceptance_spec_immutable": { "type": "boolean" },
+                "acceptance_spec_glob":      { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "wiki_lint": {
+      "type": "object",
+      "description": "Wiki Lint configuration — semantic drift detection (v2.23, EP-031)",
+      "properties": {
+        "semantic_check": {
+          "type": "object",
+          "properties": {
+            "enabled":              { "type": "boolean" },
+            "similarity_threshold": { "type": "number", "minimum": 0, "maximum": 1 },
+            "embedding_model":      { "type": "string" },
+            "cost_warn_usd":        { "type": "number", "minimum": 0 },
+            "output_report":        { "type": "boolean" },
+            "output_report_path":   { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "tavola_rotonda": {
+      "type": "object",
+      "description": "Tavola Rotonda Mode — structured multi-agent deliberation (v2.27, EP-039, PATTERN §28)",
+      "properties": {
+        "enabled":                { "type": "boolean", "description": "Master switch EP-039" },
+        "partecipanti_default":   { "type": "array", "items": { "type": "string" } },
+        "critico": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "mode":    { "type": "string", "enum": ["dedicated", "rotation"] }
+          }
+        },
+        "max_round":          { "type": "integer", "minimum": 1 },
+        "stop_su_consenso":   { "type": "boolean" },
+        "definizione_consenso": {
+          "type": "string",
+          "enum": ["unanimity", "supermajority", "no_blocking_objection"]
+        },
+        "meccanismo_decisione": {
+          "type": "string",
+          "enum": ["sintesi_moderatore", "voto", "voto_pesato", "consenso", "ibrido"]
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "max_cost_usd":  { "type": "number", "minimum": 0 },
+            "max_tokens":    {},
+            "max_latency_s": {}
+          }
+        },
+        "topologia":           { "type": "string", "enum": ["lavagna", "grafo_completo"] },
+        "sintesi_progressiva": { "type": "boolean" }
+      }
+    },
+
+    "voice_channel": {
+      "type": "object",
+      "description": "Voice Channel Layer — STT/TTS/VAD/AEC (v2.28, EP-041, PATTERN §30)",
+      "properties": {
+        "enabled":   { "type": "boolean", "description": "Master switch EP-041 — explicit opt-in" },
+        "phase":     { "type": "integer", "minimum": 1, "maximum": 4 },
+        "log_level": { "type": "string", "enum": ["DEBUG", "INFO", "WARNING"] },
+        "stt": {
+          "type": "object",
+          "properties": {
+            "provider":                     { "type": "string" },
+            "model":                        { "type": "string" },
+            "language":                     { "type": "string" },
+            "no_speech_prob_threshold":     { "type": "number", "minimum": 0, "maximum": 1 },
+            "compression_ratio_threshold":  { "type": "number", "minimum": 0 }
+          }
+        },
+        "tts": {
+          "type": "object",
+          "properties": {
+            "provider":          { "type": "string" },
+            "voice":             { "type": "string" },
+            "model_dir":         { "type": "string" },
+            "playing_watchdog_s":{ "type": "number", "minimum": 0 }
+          }
+        },
+        "audio": {
+          "type": "object",
+          "properties": {
+            "input_device":  {},
+            "output_device": {}
+          }
+        },
+        "vad": {
+          "type": "object",
+          "properties": {
+            "provider":           { "type": "string" },
+            "threshold":          { "type": "number", "minimum": 0, "maximum": 1 },
+            "endpoint_silence_ms":{ "type": "integer", "minimum": 1 },
+            "debounce_ms":        { "type": "integer", "minimum": 0 }
+          }
+        },
+        "barge_in": {
+          "type": "object",
+          "properties": {
+            "enabled":       { "type": "boolean" },
+            "vad_threshold": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "aec": {
+          "type": "object",
+          "properties": {
+            "enabled":  { "type": "boolean" },
+            "provider": { "type": "string" }
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "provider":                   { "type": "string", "enum": ["file-pipe", "claude-code", "anthropic", "ollama", "mock"] },
+            "claude_code_bin":            { "type": "string" },
+            "claude_code_timeout":        { "type": "integer", "minimum": 1 },
+            "claude_code_max_spoken":     { "type": "integer", "minimum": 1 },
+            "claude_code_allowed_tools":  { "type": "string" },
+            "claude_code_model":          { "type": "string" },
+            "llm_model":                  { "type": "string" },
+            "ollama_base_url":            { "type": "string" },
+            "ollama_model":               { "type": "string" },
+            "liveness_check":             { "type": "boolean" },
+            "consumer_alive_path":        {},
+            "consumer_alive_ttl_s":       { "type": "integer", "minimum": 1 },
+            "not_connected_message":      { "type": "string" }
+          }
+        },
+        "wake_word": {
+          "type": "object",
+          "properties": {
+            "enabled":         { "type": "boolean" },
+            "keyword":         { "type": "string" },
+            "sensitivity":     { "type": "number", "minimum": 0, "maximum": 1 },
+            "samples_dir":     { "type": "string" },
+            "listen_chunk_ms": { "type": "integer", "minimum": 1 },
+            "min_detections":  { "type": "integer", "minimum": 1 },
+            "filter_threshold":{ "type": "integer", "minimum": 0 }
+          }
+        },
+        "capture": {
+          "type": "object",
+          "properties": {
+            "onset_timeout_s": { "type": "number", "minimum": 0 },
+            "max_duration_s":  { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+
+    "wiki_search": {
+      "type": "object",
+      "description": "Hybrid Wiki Search Layer — vector+FTS+RRF on wiki/ via LanceDB (v2.29, EP-042, PATTERN §31)",
+      "properties": {
+        "enabled":            { "type": "boolean", "description": "Master switch EP-042 — opt-in (R.WS2)" },
+        "embedding_provider": { "type": "string", "enum": ["local", "voyage-api", "openai-api"] },
+        "embedding_model":    { "type": "string" },
+        "embedding_dim":      { "type": "integer", "minimum": 1 },
+        "index_path":         { "type": "string" },
+        "index_table":        { "type": "string" },
+        "chunk_strategy":     { "type": "string", "enum": ["h2-section", "whole-page"] },
+        "mode":               { "type": "string", "enum": ["hybrid", "vector", "fts"] },
+        "rrf_k":              { "type": "integer", "minimum": 1 },
+        "candidate_k":        { "type": "integer", "minimum": 1 },
+        "top_k":              { "type": "integer", "minimum": 1 },
+        "exclude_types": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+
+    "capability_formativa": {
+      "type": "object",
+      "description": "Capability Formativa — adaptive tutoring MVP with Student Model SM-2 (v2.32, EP-045)",
+      "properties": {
+        "enabled":                { "type": "boolean", "description": "Master switch EP-045" },
+        "wiki_search_integration":{ "type": "boolean" }
+      }
+    },
+
+    "content_share": {
+      "type": "object",
+      "description": "Content Share Consumer Layer — publishes HTML artifacts to soli-frames (v2.33, EP-048)",
+      "properties": {
+        "enabled":            { "type": "boolean", "description": "Master switch EP-048 — opt-in (R.CS2)" },
+        "target_repo":        { "type": "string", "description": "Destination hub (e.g. org/repo)" },
+        "source_repo_slug":   { "type": "string", "description": "Source factory slug — explicit required" },
+        "source_repo":        { "type": "string", "description": "Source repo in org/repo format" },
+        "pat_env":            { "type": "string", "description": "Fine-grained PAT environment variable name (Contents:write)" },
+        "secret_env":         { "type": "string", "description": "Dispatch secret environment variable name" },
+        "publish_default":    { "type": "string", "enum": ["draft", "published"] },
+        "size_limit_kb":      { "type": "integer", "minimum": 1 },
+        "size_warn_kb":       { "type": "integer", "minimum": 1 },
+        "artifact_categories": {
+          "type": "object",
+          "properties": {
+            "prototype":        { "type": "boolean" },
+            "analytics_report": { "type": "boolean" },
+            "custom":           { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "notes": {
+      "type": "string",
+      "description": "Free-form notes on factory context (optional)"
+    }
+
+  },
+
+  "allOf": [
+    {
+      "description": "HARD DEP 1 — CQRL: ruleset.evolve requires code_quality master switch",
+      "if": {
+        "properties": {
+          "code_quality": {
+            "properties": {
+              "ruleset": {
+                "properties": {
+                  "evolve": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "code_quality": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "code_quality.ruleset.evolve.enabled:true requires code_quality.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 2 — Analytics: dogfooding requires measurement (ADR-041 §A §F — fail-loud at boot)",
+      "if": {
+        "properties": {
+          "analytics": {
+            "properties": {
+              "dogfooding": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "analytics": {
+            "properties": {
+              "measurement": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "analytics.dogfooding.enabled:true requires analytics.measurement.enabled:true (ADR-041 §A §F — fail-loud at boot)"
+    },
+
+    {
+      "description": "HARD DEP 3 — Release Governance: battle_test_gate requires release_governance master switch",
+      "if": {
+        "properties": {
+          "release_governance": {
+            "properties": {
+              "battle_test_gate": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "release_governance": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "release_governance.battle_test_gate.enabled:true requires release_governance.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 4 — Output Compression: decision_anchor requires compression.output master switch",
+      "if": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "output": {
+                "properties": {
+                  "decision_anchor": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "output": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "compression.output.decision_anchor.enabled:true requires compression.output.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 5 — Output Compression: consistency_check requires compression.output master switch",
+      "if": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "output": {
+                "properties": {
+                  "consistency_check": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "output": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "compression.output.consistency_check.enabled:true requires compression.output.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 6 — Context Compression: mcp_server requires compression.context master switch",
+      "if": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "context": {
+                "properties": {
+                  "mcp_server": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "context": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "compression.context.mcp_server.enabled:true requires compression.context.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 7 — Temporal: context_injection requires temporal master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "context_injection": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "temporal.context_injection.enabled:true requires temporal.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 8 — Temporal: handoff_protocol requires temporal master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "handoff_protocol": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "temporal.handoff_protocol.enabled:true requires temporal.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 9 — Temporal: state_machine requires temporal master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "state_machine": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "temporal.state_machine.enabled:true requires temporal.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 10 — Temporal: budget requires temporal master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "temporal.budget.enabled:true requires temporal.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 11 — Temporal: budget.wave requires temporal.budget master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": {
+                  "wave": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "temporal.budget.wave.enabled:true requires temporal.budget.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 12 — Temporal: budget.tsk requires temporal.budget master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": {
+                  "tsk": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "temporal.budget.tsk.enabled:true requires temporal.budget.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 13 — Temporal: budget.sprint requires temporal.budget master switch",
+      "if": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": {
+                  "sprint": {
+                    "properties": { "enabled": { "const": true } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "errorMessage": "temporal.budget.sprint.enabled:true requires temporal.budget.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 14 — Design Intelligence: requires ux_ui master switch (ADR-071 §B)",
+      "if": {
+        "properties": {
+          "design_intelligence": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "ux_ui": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "design_intelligence.enabled:true requires ux_ui.enabled:true (ADR-071 §B)"
+    },
+
+    {
+      "description": "HARD DEP 15 — Tavola Rotonda: critico requires tavola_rotonda master switch",
+      "if": {
+        "properties": {
+          "tavola_rotonda": {
+            "properties": {
+              "critico": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tavola_rotonda": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "tavola_rotonda.critico.enabled:true requires tavola_rotonda.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 16 — Voice Channel: barge_in requires voice_channel master switch (and phase >= 3)",
+      "if": {
+        "properties": {
+          "voice_channel": {
+            "properties": {
+              "barge_in": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "voice_channel": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "voice_channel.barge_in.enabled:true requires voice_channel.enabled:true (and phase >= 3)"
+    },
+
+    {
+      "description": "HARD DEP 17 — Voice Channel: aec requires voice_channel master switch (and phase >= 4)",
+      "if": {
+        "properties": {
+          "voice_channel": {
+            "properties": {
+              "aec": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "voice_channel": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "voice_channel.aec.enabled:true requires voice_channel.enabled:true (and phase >= 4)"
+    },
+
+    {
+      "description": "HARD DEP 18 — Voice Channel: wake_word requires voice_channel master switch",
+      "if": {
+        "properties": {
+          "voice_channel": {
+            "properties": {
+              "wake_word": {
+                "properties": { "enabled": { "const": true } }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "voice_channel": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "voice_channel.wake_word.enabled:true requires voice_channel.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 19 — Capability Formativa: wiki_search_integration requires capability_formativa master switch",
+      "if": {
+        "properties": {
+          "capability_formativa": {
+            "properties": { "wiki_search_integration": { "const": true } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "capability_formativa": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "capability_formativa.wiki_search_integration:true requires capability_formativa.enabled:true"
+    },
+
+    {
+      "description": "HARD DEP 20 — Capability Formativa: wiki_search_integration requires wiki_search master switch",
+      "if": {
+        "properties": {
+          "capability_formativa": {
+            "properties": { "wiki_search_integration": { "const": true } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wiki_search": {
+            "properties": { "enabled": { "const": true } }
+          }
+        }
+      },
+      "errorMessage": "capability_formativa.wiki_search_integration:true requires wiki_search.enabled:true"
+    }
+  ],
+
+  "additionalProperties": true
+}

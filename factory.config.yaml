@@ -1,63 +1,30 @@
-# Factory configuration — PATTERN.md §13
-# Soli Projects: knowledge base centralizzata cross-progetto (soli92).
-# CONFIG (cambia raramente), non stato — lo stato resta derivato dal filesystem + wiki/log.md.
-
-pattern_version: "2.33"
-# Upgrade 2026-06-10: v2.11 → v2.19 → v2.20 (delta additivo non distruttivo, factory-upgrade-protocol).
-# Tutte le capability v2.13+ sono opt-in, no-op a flag spento: questa factory plan-only
-# si comporta identica a v2.11 finché non si accendono i flag sotto.
-# v2.20 (FE Functional Oracle EP-018) è una capability frontend: ora ATTIVABILE (topologia
-# full-stack-agents con qa-dev/fe-dev) — opt-in via fe_correctness.functional_oracle (default off).
-#
-# 2026-06-10: topologia plan-only → full-stack-agents. La factory ora sviluppa anche la
-# propria app Next.js (code_path "."), oltre a mantenere la KB cross-progetto.
-
-# Topologia: full-stack-agents — la factory non è solo la KB cross-progetto, ma
-# sviluppa anche la propria applicazione Next.js (questo repo). I dev-agent (be/fe/db/qa)
-# consumano i TSK e producono codice in code_path; il wiki/PM resta il substrato.
+# Upgraded via tools/factory-upgrade-apply.py → pattern_version 2.37
+pattern_version: '2.37'
 topology: full-stack-agents
-
-# L5 attivo: il codice dell'app vive in questo stesso repo (monorepo logico).
-# App Router, server actions e lib stanno in app/, lib/, components/ al root.
-code_path: "."
-
-# VCS: monorepo (codice e KB nello stesso repo, single-committer soli92 su main).
+code_path: .
 vcs:
   mode: monorepo
-  branch_strategy: direct      # single-committer: commit diretti su main
-  commit_coupling: per-task    # un commit per TSK consumato
-
-# Stack dichiarato manualmente (Next.js full-stack unificato).
+  branch_strategy: direct
+  commit_coupling: per-task
 stack_mode: manual
-
-# Routing: tutti i layer agentici (full-stack-agents). infra resta umano (deploy Vercel).
 routing:
   be: agent
   fe: agent
   db: agent
   qa: agent
   infra: human
-
 stack:
-  backend: "Next.js 16 server actions / route handlers (TypeScript), @anthropic-ai/sdk"
-  frontend: "Next.js 16 App Router, React 19, TypeScript, Tailwind + @soli92/solids"
-  database: "Supabase (Postgres, schema pm_*), accesso server-side via service role"
-  qa: "Vitest (unit, jsdom), Playwright (E2E Chromium)"
-  infra: "Vercel (deploy automatico da main)"
-
-# Adapter registry (v2.13, PATTERN §12). Questa factory ospita l'adapter Cursor
-# esistente (.cursor/), ora registrato formalmente in adapters/cursor/manifest.yaml.
+  backend: Next.js 16 server actions / route handlers (TypeScript), @anthropic-ai/sdk
+  frontend: Next.js 16 App Router, React 19, TypeScript, Tailwind + @soli92/solids
+  database: Supabase (Postgres, schema pm_*), accesso server-side via service role
+  qa: Vitest (unit, jsdom), Playwright (E2E Chromium)
+  infra: Vercel (deploy automatico da main)
 adapters:
-  - name: cursor
-    folder: .cursor
-    maturity: full
-
-# Publisher: disabilitato per ora. Attivabile per mirror su GitHub Issues.
+- name: cursor
+  folder: .cursor
+  maturity: full
 kanban_publish:
   provider: none
-
-# Scheduler: domini read-only + develop/plan/design (ora che la topologia produce codice).
-# code_path_conflict: strict → niente develop paralleli che toccano lo stesso code_path.
 scheduler:
   enabled: true
   max_parallel: 20
@@ -66,218 +33,166 @@ scheduler:
   empty_code_path_policy: serial
   domains:
     ingest: true
-    develop: true   # full-stack-agents: i dev-agent consumano i TSK
+    develop: true
     lint: true
     query: true
-    plan: true      # PM può pianificare in parallelo su target distinti
-    design: true    # Arch produce ADR/design su target distinti
+    plan: true
+    design: true
     publish: false
     sync: true
-    premortem: true # v2.16 — /premortem su target distinti in parallelo (no-op finché la skill non è invocata; opt-in totale R.P3)
-
-# ============================================================================
-# Capability opt-in introdotte con l'upgrade v2.19 — TUTTE default `false`.
-# A flag spento sono no-op: nessun cambio di comportamento rispetto a v2.11.
-# ============================================================================
-
-# Compression Layer (v2.14, PATTERN §20). Asse output (Caveman) + asse context (Graphify).
-# Per una KB plan-only l'asse output (messaging agent-to-agent nelle wave di ingest/lint)
-# è l'unico rilevante; l'asse context richiede code_path → non applicabile qui.
+    premortem: true
 compression:
   output:
     provider: caveman
-    enabled: false                 # opt-in R.C6 — accendere solo dopo aver installato caveman
-    install_command: "curl -fsSL https://raw.githubusercontent.com/JuliusBrussee/caveman/main/install.sh | bash"
-    policy_profile: conservative   # conservative | aggressive | custom
-    invariants:                    # R.C1 — non overridabili nemmeno in policy_profile custom
-      to_user: off
-      to_artifact: off
-      propagate_resolution: off
-    chain_depth_downgrade: true    # R.C3
+    enabled: false
+    install_command: curl -fsSL https://raw.githubusercontent.com/JuliusBrussee/caveman/main/install.sh
+      | bash
+    policy_profile: conservative
+    invariants:
+      to_user: false
+      to_artifact: false
+      propagate_resolution: false
+    chain_depth_downgrade: true
     chain_depth_threshold: 3
-    cross_factory: off             # R.C4
+    cross_factory: false
     drift_fallback:
-      enabled: true                # R.C5
-      markers: [AMBIGUOUS_HANDOFF, REQUEST_CLARIFY]
+      enabled: true
+      markers:
+      - AMBIGUOUS_HANDOFF
+      - REQUEST_CLARIFY
     audit_trail_for:
-      - propagate-resolution
+    - propagate-resolution
   context:
-    provider: none                 # graphify-cloud | graphify-ollama | none — ora attivabile (code_path ".")
-    enabled: false                 # R.G6 — opt-in; richiede install graphify
-    targets: []                    # es. [{ kind: code_path, name: "." }] quando enabled
-
-# Premortem (v2.16, PATTERN §3 operazione opzionale). Skill .cursor/skills/premortem-protocol/
-# + output append-only in management/risk-registry.md. Invocazione sempre esplicita (R.P3,
-# nessun auto-trigger). Nessuna nuova invariante §7.
+    provider: none
+    enabled: false
+    targets: []
 premortem:
-  enabled: false                   # opt-in; la skill resta inerte finché non invocata via /premortem
-
-# Task Analytics (v2.18, EP-009 measurement + EP-010 estimation) — ABILITATA 2026-06-10.
-# Misura costo/tempo dei TSK chiusi (event store) e produce stime forward (RCF + PERT + Monte Carlo).
-# Tool eseguibili in .claude/tools/analytics/ (home neutrale, invocati via Bash dagli agenti).
+  enabled: false
 analytics:
   measurement:
-    enabled: true                  # master switch EP-009 (R.P3) — agente analytics-reporter + /analytics
+    enabled: true
     agent: true
-    # Storage (ADR-021)
-    store: jsonl                   # jsonl (default) | sqlite
-    rotation: monthly              # monthly (default) | weekly | daily — solo se store=jsonl
-    compress_older_than_months: 0  # 0 = no compression
+    store: jsonl
+    rotation: monthly
+    compress_older_than_months: 0
     jsonl_scan_warn_lines: 500000
-    event_store_path: analytics/events       # side-channel eventi, gitignored (ADR-021 §A)
-    # Pricing & rates (ADR-022)
-    pricing_table_path: analytics/pricing.yaml   # listino modelli/tool, versionato git
-    rate_card_path: analytics/rates.yaml         # rate card ruoli umani, versionato git
-    rate_basis: fully-loaded                     # fully-loaded (default) | bill-rate
+    event_store_path: analytics/events
+    pricing_table_path: analytics/pricing.yaml
+    rate_card_path: analytics/rates.yaml
+    rate_basis: fully-loaded
     report_compression_savings: false
-    # Policy dati (ADR-023 §C-D)
-    min_aggregation_n: 5           # soglia k-anonymity per_actor; floor 1, mai 0
+    min_aggregation_n: 5
     operational_show_actor_id: false
     actors_map: {}
-    # Tooling discovery (ADR-023 §A)
-    tools_dir: .claude/tools/analytics           # path radice tool analytics (Bash/TS/Py, no MCP)
-    drift_warn_days: 90            # warn se pricing non aggiornato da > N giorni
-    granularity: wave              # tsk | wave | tool (default raccomandato: wave)
-    # frontmatter TSK opzionali (ADR-023 §G) — gate WARNING-only, non bloccante
-    required_on_done: false        # R.P3: factory derivata resta false (no gate su cost_event_log)
+    tools_dir: .claude/tools/analytics
+    drift_warn_days: 90
+    granularity: wave
+    required_on_done: false
   estimation:
-    enabled: true                  # master switch EP-010 (R.P3) — agente estimation-analyst + /estimate
+    enabled: true
     agent: true
-    # Reference Class Sufficiency Policy (ADR-025 §A) — soglie N→confidence (1 <= low < medium < high)
     rcf_min_samples: 10
     rcf_low_confidence_threshold: 1
     rcf_medium_confidence_threshold: 10
-    rcf_high_confidence_threshold: 30            # N==0 → very_low + fallback PERT-only
-    similarity_factor:             # downgrade moltiplicativo del bucket (ADR-025 §B)
+    rcf_high_confidence_threshold: 30
+    similarity_factor:
       high: 1.0
       medium: 0.7
       low: 0.4
-    default_contingency_pct: 15    # base (RCF high); low/very_low → enforce >=30%
-    default_M_per_layer:           # fallback M (più probabile) per TSK senza storico (ADR-025 §E)
+    default_contingency_pct: 15
+    default_M_per_layer:
       fe: 4
       be: 3
       db: 2
       qa: 2
       docs: 1
-    default_model: "current"       # current = modello in uso nella factory (Opus 4.8)
+    default_model: current
     include_compression_in_assumptions: true
     monte_carlo:
-      runtime: python              # python (default, fail-loud su numpy assente) | typescript | none
+      runtime: python
       iterations: 10000
       ts_max_iterations: 5000
-      seed: null                   # se valorizzato → Monte Carlo riproducibile
-    required_on_kickoff: false     # gate Lint 4r WARNING-only su TSK senza estimate_id (R.P3: off)
-  # Analytics Dogfooding (v2.19, EP-013) — auto-misurazione via hook SessionEnd.
-  # Resta OFF nelle factory derivate (R.P3); abilitabile in seguito (richiede measurement.enabled: true, già true).
+      seed: null
+    required_on_kickoff: false
   dogfooding:
     enabled: false
     privacy_policy_path: analytics/PRIVACY.md
     lock_strategy: flock-advisory
     lock_timeout_seconds: 5
     idempotency_strategy: hash-compound
-  # Token Ledger (v2.21, EP-022) — visibilità token reali inline via hook Stop.
-  # Opt-in totale (R.P3): enabled: false → factory identica a v2.20.
   token_ledger:
-    enabled: false               # master switch — true attiva hook Stop + show-session-tokens.py
-    display_mode: compact        # compact (one-liner) | full (box con breakdown)
-    show_cache_savings: true     # mostra risparmio cache nel one-liner
-    auto_call_on_wave_close: false  # opt-in: orchestrator chiama --full a wave_close
-    pricing_fallback: prefix-based  # fallback se pricing.yaml assente
-
-# Scope cross-progetto: lista dei repository soli92 indicizzati nella KB.
+    enabled: false
+    display_mode: compact
+    show_cache_savings: true
+    auto_call_on_wave_close: false
+    pricing_fallback: prefix-based
 cross_project_repos:
-  - soli-agent
-  - soli-prof
-  - soli-projects
-  - soli-platform
-  - solids
-  - Koollector
-  - soli-dome
-  - soli-boy
-  - pippify
-  - bachelor-party-claudiano
-  - casa-mia-fe
-  - casa-mia-be
-  - soli-dm-fe
-  - soli-dm-be
-  - llm-wiki-template
-  - soli-obsidian-vault
-  - soli-multi-agents-factory
-  - wise-planeswalker
-
-# Design Intelligence Layer (v2.21, EP-019) — art-director DSL + LLM-Generator Separation
-# + Critic/Judge multi-round + Intention Economy. Opt-in totale (R.P3): enabled: false →
-# factory identica a v2.20. Dipende da ux_ui.enabled: true per attivarsi.
+- soli-agent
+- soli-prof
+- soli-projects
+- soli-platform
+- solids
+- Koollector
+- soli-dome
+- soli-boy
+- pippify
+- bachelor-party-claudiano
+- casa-mia-fe
+- casa-mia-be
+- soli-dm-fe
+- soli-dm-be
+- llm-wiki-template
+- soli-obsidian-vault
+- soli-multi-agents-factory
+- wise-planeswalker
 design_intelligence:
-  enabled: false               # master switch — true scaffolda 5 skill design EP-019
+  enabled: false
   critic:
-    max_iterations: 3          # loop Critic/Judge max iterazioni (bounded R.Q4)
+    max_iterations: 3
   generator:
-    model: null                # null = usa il modello corrente della factory
+    model: null
   dsl:
-    required_fields: [INTENT, PROBLEM, RATIONALE, CONSTRAINTS]  # campi obbligatori ADR-068
-
+    required_fields:
+    - INTENT
+    - PROBLEM
+    - RATIONALE
+    - CONSTRAINTS
 wiki_lint:
   semantic_check:
-    enabled: false                     # master switch EP-031 (R.P3). false → no-op totale.
-                                       # Check 4ag (staleness) è SEMPRE attivo indipendentemente.
-    similarity_threshold: 0.75         # soglia coseno (richiede calibrazione empirica US-108)
-    embedding_model: "voyage-3"        # Voyage via Anthropic (default); alternativa: "text-embedding-3-small"
-    cost_warn_usd: 1.0                 # soglia USD per conferma esplicita prima del scan
-    output_report: true                # se true → scrive wiki-lint-semantic-<YYYY-MM-DD>.md
-    output_report_path: "code_quality/reports/"
-
-notes: |
-  Doppia natura: (1) knowledge base centralizzata cross-progetto per i repository
-  soli92 (ingest da AGENTS.md/AI_LOG.md/README.md in raw/ → wiki/), e (2) applicazione
-  Next.js full-stack (questo repo, code_path ".").
-  Topologia full-stack-agents: i dev-agent (be/fe/db/qa) consumano i TSK e producono
-  codice in app/, lib/, components/; il wiki/PM resta il substrato di pianificazione.
-  VCS monorepo, single-committer soli92 su main. infra (deploy Vercel) resta umano.
-
-# ─────────────────────────────────────────────────────────────────────────────
-# v2.24 → v2.32 upgrade — opt-in capability stubs (additive, non distruttivi).
-# Tutti disabilitati di default: a flag spento la factory è identica a v2.23.
-# Abilitare consapevolmente una alla volta (vedi PATTERN.md §26/§28/§29/§31 + §3/§18).
-# ─────────────────────────────────────────────────────────────────────────────
-
-# Prototype Generation Layer (EP-035, PATTERN §26) — cascata figma→penpot→react→html
+    enabled: false
+    similarity_threshold: 0.75
+    embedding_model: voyage-3
+    cost_warn_usd: 1.0
+    output_report: true
+    output_report_path: code_quality/reports/
+notes: "Doppia natura: (1) knowledge base centralizzata cross-progetto per i repository\n\
+  soli92 (ingest da AGENTS.md/AI_LOG.md/README.md in raw/ \u2192 wiki/), e (2) applicazione\n\
+  Next.js full-stack (questo repo, code_path \".\").\nTopologia full-stack-agents:\
+  \ i dev-agent (be/fe/db/qa) consumano i TSK e producono\ncodice in app/, lib/, components/;\
+  \ il wiki/PM resta il substrato di pianificazione.\nVCS monorepo, single-committer\
+  \ soli92 su main. infra (deploy Vercel) resta umano.\n"
 prototyping:
   enabled: false
-
-# Tavola Rotonda Mode (EP-039, PATTERN §28) — deliberazione multi-agente
 tavola_rotonda:
   enabled: false
-
-# Hybrid Wiki Search Layer (EP-042, PATTERN §31) — ricerca semantica vector+FTS+RRF
 wiki_search:
   enabled: false
-
-# Temporal Generative Time Model (EP-043) — stima adattiva elapsed/progress
 temporal:
   estimate_protocol:
     enabled: false
-
-# Capability Formativa (EP-045) — tutoring adattivo MVP (agente tutor + Student Model)
 capability_formativa:
   enabled: false
-
-# Central Model Registry (v2.27 factory-optimization, PATTERN §29.2) — model ID unico posto
 models:
   routing:
     tier_fast: claude-haiku-4-5-20251001
     tier_default: claude-sonnet-4-6
     tier_deep: claude-opus-4-8
   overrides: {}
-
-# Content Share Consumer Layer (v2.33, EP-048, PATTERN §32) — dispatch artefatti HTML su soli-frames.
-# Opt-in totale (R.CS2): enabled: false → factory identica a v2.32.
-# A flag spento: nessuna variabile letta, nessuna chiamata API eseguita.
 content_share:
-  enabled: false                              # R.CS2 opt-in
-  target_repo: "soli92/soli-frames"
-  source_repo_slug: ""                        # obbligatorio se enabled: true
-  source_repo: ""                             # formato org/repo
+  enabled: false
+  target_repo: soli92/soli-frames
+  source_repo_slug: ''
+  source_repo: ''
   pat_env: SOLI_FRAMES_PAT
   secret_env: SOLI_FRAMES_DISPATCH_SECRET
   publish_default: draft
@@ -287,3 +202,209 @@ content_share:
     prototype: true
     analytics_report: true
     custom: true
+code_quality:
+  enabled: true
+  max_iterations: 3
+  thresholds:
+    confidence_min: 0.6
+    batching_split: 7
+    pass_rate_warn: 0.05
+    false_positive_warn: 0.3
+  passes:
+    idiomaticity: true
+    design: true
+    robustness: true
+  router:
+    strategy: severity-tiered
+    max_diff_lines: 80
+    ordering: severity_then_complexity
+    layer_filter:
+    - be
+    - fe
+    - db
+    - qa
+  ruleset:
+    path: ./code_quality/rules/
+    tiers:
+    - canonical
+    - emergent
+    - team-specific
+    evolve:
+      enabled: false
+      cadence_days: 7
+  reports:
+    path: ./code_quality/reports/
+    retain_iterations: 5
+    digest_cadence: weekly
+fe_correctness:
+  enabled: false
+  max_iterations: 3
+  viewports:
+  - name: mobile
+    width: 375
+  - name: desktop
+    width: 1280
+  themes:
+  - light
+  - dark
+  checks: []
+  state_matrix_inject: false
+  granularity_lint: false
+  granularity:
+    max_estimate_hours: 8
+    max_states: 3
+  dispatch_gate: false
+  ssr_aware:
+    enabled: false
+    framework: auto
+  functional_oracle:
+    enabled: false
+    max_iterations: 3
+    critic: advisory
+    acceptance_spec_glob: code_quality/acceptance/*.acceptance.yaml
+a11y:
+  enabled: false
+  agent: false
+  standard: wcag22aa
+  severity_threshold: critical
+  required_on_fe_done: false
+  fail_ci_on: critical
+  include_interactive: false
+  fallback_non_web: snippet-inline
+ux_ui:
+  enabled: false
+  max_iterations: 3
+  rubric_strict: true
+  design_system_path: ''
+  default_viewports:
+  - name: mobile
+    width: 375
+  - name: desktop
+    width: 1280
+  agents:
+    reviewer: false
+    designer: false
+  required_on_fe_done: false
+  lint_check_4q: false
+  parallel_during_conditional: false
+  delegate_a11y_to_ep007: true
+release_governance:
+  enabled: true
+  min_run_reports: 3
+  bypass_allowed: true
+  bypass_sla_releases: 1
+  changelog_section_required: true
+  battle_test_gate:
+    enabled: true
+    mode: blocking
+    min_run_reports: 3
+    bypass_allowed: true
+    bypass_sla_releases: 1
+adoption_profile: full
+complexity_budget:
+  n: 5
+  required_on_release: true
+qa_layer:
+  failure_taxonomy:
+    enabled: false
+  flakiness_detection:
+    enabled: false
+    score_threshold: 0.2
+    release_threshold: 0.05
+    rolling_window: 50
+    release_consecutive_runs: 10
+    stale_threshold: 100
+  test_healing:
+    enabled: false
+    max_attempts: 3
+    auto_apply_threshold: 0.95
+    propose_threshold: 0.7
+    healing_invariants:
+      acceptance_spec_immutable: true
+      acceptance_spec_glob: '**/acceptance-spec/*.yaml'
+voice_channel:
+  enabled: true
+  phase: 2
+  log_level: DEBUG
+  stt:
+    provider: faster-whisper
+    model: medium
+    language: it
+    no_speech_prob_threshold: 0.6
+    compression_ratio_threshold: 2.4
+  tts:
+    provider: piper-tts
+    voice: it_IT-paola-medium
+    model_dir: ~/.local/share/piper/voices
+    playing_watchdog_s: 10
+  audio:
+    input_device: MacBook Pro Microphone
+    output_device: null
+  vad:
+    provider: silero-vad
+    threshold: 0.35
+    endpoint_silence_ms: 700
+    debounce_ms: 700
+  barge_in:
+    enabled: false
+    vad_threshold: 0.7
+  aec:
+    enabled: false
+    provider: webrtc-apm
+  runtime:
+    provider: file-pipe
+    claude_code_bin: ''
+    claude_code_timeout: 120
+    claude_code_max_spoken: 500
+    claude_code_allowed_tools: Read,Glob,Bash(git log*),Bash(git status),Bash(git
+      diff*)
+    claude_code_model: ''
+    llm_model: claude-sonnet-4-6
+    ollama_base_url: http://localhost:11434
+    ollama_model: llama3.2
+    liveness_check: true
+    consumer_alive_path: null
+    consumer_alive_ttl_s: 10
+    not_connected_message: Nessuna sessione connessa.
+  wake_word:
+    enabled: true
+    keyword: prometeus
+    sensitivity: 0.6
+    samples_dir: voice/wake_word_samples
+    listen_chunk_ms: 100
+    min_detections: 3
+    filter_threshold: 3
+  capture:
+    onset_timeout_s: 5
+    max_duration_s: 30
+code_intelligence:
+  enabled: true
+  l1_ctags:
+    enabled: true
+    languages:
+    - python
+    - typescript
+    - javascript
+    - java
+    - go
+    - rust
+    - c
+    - cpp
+    side_channel: .ctags-state
+    extra_flags: []
+  l2_semantic:
+    enabled: true
+    embedding_model: nomic-embed-code
+    chunk_max_lines: 150
+    lancedb_path: .code-search/index.lance
+    exclude_patterns:
+    - '**/node_modules/**'
+    - '**/__pycache__/**'
+    - '**/vendor/**'
+    - '**/*.min.js'
+    - '**/*.generated.*'
+    - '**/.claude/worktrees/**'
+  l3_impact:
+    enabled: false
+    auto_run_on_dev: false
+    min_symbol_confidence: 0.7
