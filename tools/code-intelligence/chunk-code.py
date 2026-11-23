@@ -186,7 +186,7 @@ def main():
     state = {}
 
     if args.incremental and state_file.exists():
-        with open(state_file) as f:
+        with open(state_file, encoding="utf-8") as f:
             state = json.load(f).get("files", {})
 
     # Pre-carica grammar (R.CI2: skip se non disponibile)
@@ -198,7 +198,7 @@ def main():
                 print(f"[L2-SKIP] grammar not found for {lang_name} — pip install tree-sitter-{lang_name.split('.')[0]}")
             grammars[lang_name] = g
 
-    out_fh = open(args.output, "w") if args.output else sys.stdout
+    out_fh = open(args.output, "w", encoding="utf-8") if args.output else sys.stdout
     new_state = {}
     total_chunks = 0
     seen_ids: dict = {}
@@ -256,7 +256,7 @@ def main():
 
     # Aggiorna state
     state_dir.mkdir(parents=True, exist_ok=True)
-    with open(state_file, "w") as f:
+    with open(state_file, "w", encoding="utf-8") as f:
         json.dump({"files": new_state, "generated": datetime.now(timezone.utc).isoformat()}, f)
 
     print(f"[L2] Chunking done: {total_chunks} chunks from {args.slug}", file=sys.stderr)

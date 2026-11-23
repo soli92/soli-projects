@@ -1,7 +1,8 @@
 ---
 name: voice-channel-installer
-description: Installer e manager del Voice Channel (EP-041, PATTERN §30). Guida l'utente attraverso l'installazione completa della capability vocale end-to-end — prerequisiti Python/pip, modello TTS/STT, campioni wake word, LaunchAgent macOS, validazione. Gestisce anche operazioni di manutenzione (restart, log, uninstall). Invocato da /voice-install.
-model: claude-sonnet-4-6
+reparto: esercizio
+description: Installer e manager del Voice Channel. Guida attraverso l'installazione end-to-end — prerequisiti Python/pip, modello TTS/STT, campioni wake word, LaunchAgent macOS, validazione. Gestisce manutenzione (restart, log, uninstall). Invocato da /voice-install.
+model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash]
 capabilities:
   - voice-channel-setup        # install, configure, validate

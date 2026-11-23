@@ -15,7 +15,7 @@ Invoca l'orchestrator (rule [`orchestrator.mdc`](mdc:.cursor/rules/orchestrator.
    ```
    FACTORY STATE — <progetto>
    ==========================
-   Pattern: v2.13
+   Pattern: v2.42
    Topology: <topology>
    Adapter attivi: <lista da factory.config.yaml.adapters>
    Sprint corrente: <NN>
@@ -31,6 +31,9 @@ Invoca l'orchestrator (rule [`orchestrator.mdc`](mdc:.cursor/rules/orchestrator.
    - Antichain di TSK paralleli (conflict-free su (target, code_path)).
    - Cap a `scheduler.max_parallel` (default 4).
    - Gate umano se `len(group) >= parallel_gate_threshold` (default 3).
+3-bis. Riga dei costi in token (capability cost-alert, sola lettura, silenziosa se spenta):
+   `python3 tools/analytics/cost_alert.py check --period daily --compact`. Misura le sessioni
+   Claude Code di questa macchina, non quelle Cursor (vedi skill `cost-alert-protocol` §Limiti).
 4. Suggerisce next-step:
    - `/dev <TSK-id>` per i TSK con `consumer: agent`.
    - `/review <TSK-id>` per i TSK con `review_status: pending` (CQRL v2.12).

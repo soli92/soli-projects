@@ -5,52 +5,38 @@
 #                                      (EP-008, ADR-063 §D)
 # =============================================================================
 #
-# 
- Part of the UX/UI Review capability (EP-008), aligned to the pattern
+# Part of the UX/UI Review capability (EP-008), aligned to the pattern
 
-# 
- [[thin-agents-fat-skills-refactor]]: this is the TOOL (deterministic logic, no LLM).
+# [[thin-agents-fat-skills-refactor]]: this is the TOOL (deterministic logic, no LLM).
 
-# 
- The `design-system-conformance-check` skill and the `ux-ui-reviewer` agent call it
+# The `design-system-conformance-check` skill and the `ux-ui-reviewer` agent call it
 
-# 
- to verify compliance with the design system — this file does NOT judge the choices:
+# to verify compliance with the design system — this file does NOT judge the choices:
 
 # confronta artefatti reali e riporta JSON puro.
 #
-# 
- Backing executable for the `check_design_system_conformance` tool declared in
+# Backing executable for the `check_design_system_conformance` tool declared in
 
-# 
- `ux-ui-reviewer.md`. Fixes root cause #1 of ADR-063 §Context (tool_uses: 0).
+# `ux-ui-reviewer.md`. Fixes root cause #1 of ADR-063 §Context (tool_uses: 0).
 
-# 
- Fail-loud on missing dependencies: no silent degradation (ADR-063 §A).
+# Fail-loud on missing dependencies: no silent degradation (ADR-063 §A).
 
 #
-# 
- Technique: Open the --target via Playwright, verify that the tokens declared in the file
+# Technique: Open the --target via Playwright, verify that the tokens declared in the file
 
 # --tokens (output di extract_design_tokens.sh) siano effettivamente presenti e
-# 
- correctly valorized in the computed DOM. It also counts hardcoded variables
+# correctly valorized in the computed DOM. It also counts hardcoded variables
 
-# 
- (hexadecimal colors, explicit px not via token) as a non-compliance signal.
+# (hexadecimal colors, explicit px not via token) as a non-compliance signal.
 
 #
-# 
- IMPORTANT (ADR-063 §A): If the reference token files are NOT available,
+# IMPORTANT (ADR-063 §A): If the reference token files are NOT available,
 
-# 
- the tool outputs documented `conformance: "to_verify"` rather than fabricating a verdict.
+# the tool outputs documented `conformance: "to_verify"` rather than fabricating a verdict.
 
-# 
- This is the only case of non-failed output without complete data: it is intentional and
+# This is the only case of non-failed output without complete data: it is intentional and
 
-# 
- documented to avoid manufacturing (ADR-063 §B evidence-provenance).
+# documented to avoid manufacturing (ADR-063 §B evidence-provenance).
 
 #
 # ADR refs: ADR-063 §D (backing eseguibile), ADR-063 §A (fail-loud),
@@ -58,42 +44,33 @@
 # Wiki: wiki/concepts/ux-ui-review-capability.md  [[ux-ui-review-capability]]
 #
 # -----------------------------------------------------------------------------
-# 
- INPUT CONTRACT (CLI)
+# INPUT CONTRACT (CLI)
 
-#   
-   --target <string> http/https URL of the page to check
+#   --target <string> http/https URL of the page to check
 
 #   --tokens <file>     file JSON dei token di riferimento (output di extract_design_tokens.sh)
-#                       
-                       If not provided or non-existent → conformance: "to_verify" (NOT exit 1)
+#                       If not provided or non-existent → conformance: "to_verify" (NOT exit 1)
 
 #
-# 
- OUTPUT CONTRACT (stdout, pure JSON)
+# OUTPUT CONTRACT (stdout, pure JSON)
 
-#   
-   Token case available:
+#   Token case available:
 
 #     { target, tokens_file, conformance: "pass"|"fail", conformance_score,
 #       threshold, tokens_checked, tokens_present, tokens_missing:[],
 #       hardcoded_values_found: N, violations:[{type, property, found, expected}],
 #       note }
-#   
-   Token case NOT available:
+#   Token case NOT available:
 
 #     { target, tokens_file: null, conformance: "to_verify",
-#       
-       note: "Reference tokens not available. Please check manually (ADR-063 §B)." }
+#       note: "Reference tokens not available. Please check manually (ADR-063 §B)." }
 
 #
 # EXIT CODES
 #   0  check completed (pass or to_verify) or failed but executed correctly
-#   
-   1 technical error (missing prerequisite, unreachable target, JS error, etc.)
+#   1 technical error (missing prerequisite, unreachable target, JS error, etc.)
 
-#      
-      NOT exit 1 on conformance: "fail" — non-conformance is a result, not an error
+#      NOT exit 1 on conformance: "fail" — non-conformance is a result, not an error
 
 # =============================================================================
 
@@ -122,12 +99,10 @@ if [[ -z "$TARGET" ]]; then
   exit 1
 fi
 
-# 
- TOKENS_FILE not mandatory: if absent or non-existent → to_verify (ADR-063 §B)
+# TOKENS_FILE not mandatory: if absent or non-existent → to_verify (ADR-063 §B)
 
 if [[ -z "$TOKENS_FILE" ]] || [[ ! -f "$TOKENS_FILE" ]]; then
-  # 
- Issue documented to_verify (DO NOT fabricate a verdict — ADR-063 §A)
+  # Issue documented to_verify (DO NOT fabricate a verdict — ADR-063 §A)
 
   TOKENS_DISPLAY="${TOKENS_FILE:-<non fornito>}"
   TARGET="$TARGET" TOKENS_DISPLAY="$TOKENS_DISPLAY" node -e "
@@ -144,8 +119,7 @@ if [[ -z "$TOKENS_FILE" ]] || [[ ! -f "$TOKENS_FILE" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 
- 2. Check prerequisites — fail-loud, no silent degradation (ADR-063 §A+§D)
+# 2. Check prerequisites — fail-loud, no silent degradation (ADR-063 §A+§D)
 
 # ---------------------------------------------------------------------------
 if ! command -v node &>/dev/null; then
@@ -163,17 +137,13 @@ fi
 
 # ---------------------------------------------------------------------------
 # 3. Conformance check via Playwright (snippet Node inline)
-#    
-    Load reference tokens from the --tokens file (extract_design_tokens.sh output).
+#    Load reference tokens from the --tokens file (extract_design_tokens.sh output).
 
-#    
-    In the computed DOM, check:
+#    In the computed DOM, check:
 
-#    
-    a) Each DS token of the reference file is present as a CSS custom property.
+#    a) Each DS token of the reference file is present as a CSS custom property.
 
-#    
-    b) Count hardcoded values detected in the DOM (hex colors, non-zero absolute px).
+#    b) Count hardcoded values detected in the DOM (hex colors, non-zero absolute px).
 #    Soglia conformance: DS_CONFORMANCE_THRESHOLD (default 0.8, env configurabile).
 # ---------------------------------------------------------------------------
 TARGET="$TARGET" TOKENS_FILE="$TOKENS_FILE" node <<'NODE'

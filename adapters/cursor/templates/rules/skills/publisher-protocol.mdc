@@ -1,5 +1,8 @@
 ---
-description: Publisher Protocol — protocollo provider-agnostic per pubblicare il kanban su tool esterno (PATTERN §17, v2.10). 5 fasi: Bootstrap → Discovery → Plan+Gate → Publish → Log. Invoca <provider>-mapping per la traduzione concreta.
+description: >-
+  Publisher Protocol — protocollo provider-agnostic per pubblicare il kanban su tool esterno
+  (PATTERN §17, v2.10). 5 fasi: Bootstrap → Discovery → Plan+Gate → Publish → Log. Invoca
+  <provider>-mapping per la traduzione concreta.
 globs: "management/kanban/**"
 alwaysApply: false
 ---

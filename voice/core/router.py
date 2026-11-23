@@ -17,6 +17,7 @@ import asyncio
 import logging
 import re
 import sys
+import time
 from typing import TextIO
 
 from voice.runtime.factory_runtime import (
@@ -38,6 +39,32 @@ log = logging.getLogger(__name__)
 
 # ONLY these types are enqueued to the speech synthesizer.
 # Artifact and Done are not listed here: they have no path to tts_queue.
+#: Ogni quanto, al massimo, un avanzamento puo' essere PRONUNCIATO.
+#: Lo schermo li riceve tutti; la voce no, e non e' una limitazione tecnica ma il canale
+#: asimmetrico di PATTERN §30.1: un turno produce decine di `tool_use`, e leggerli tutti ad
+#: alta voce renderebbe il canale vocale inutilizzabile proprio per chi non ha lo schermo.
+PROGRESS_TTS_INTERVALLO_S: float = 25.0
+
+#: Dal nome dello strumento a un verbo. Si pronuncia COSA sta facendo, non SU COSA: un
+#: percorso di file letto ad alta voce e' rumore, e cambia a ogni chiamata.
+_VERBO_PER_STRUMENTO: dict[str, str] = {
+    "Read": "sto leggendo", "Grep": "sto cercando", "Glob": "sto cercando",
+    "Write": "sto scrivendo", "Edit": "sto scrivendo", "NotebookEdit": "sto scrivendo",
+    "Bash": "sto eseguendo comandi", "Task": "ho delegato a un agente",
+    "WebFetch": "sto consultando il web", "WebSearch": "sto consultando il web",
+}
+
+
+def annuncio_grossolano(testo_progress: str) -> str:
+    """«Read visual/server.py» -> «sto leggendo».
+
+    Il testo fine resta intatto per lo schermo: qui se ne ricava solo la classe di
+    attivita'. Uno strumento sconosciuto non e' un errore — si dice che si sta lavorando.
+    """
+    strumento = (testo_progress or "").split(" ", 1)[0]
+    return _VERBO_PER_STRUMENTO.get(strumento, "sto lavorando")
+
+
 TTS_ALLOWED: frozenset[type] = frozenset(
     {SpokenSummary, Acknowledgment, Question, Error, Progress}
 )
@@ -137,6 +164,13 @@ class EventRouter:
         """
         self._tts_queue = tts_queue
         self._sink: TextIO = visual_sink if visual_sink is not None else sys.stdout
+        #: Quando e' stato pronunciato l'ultimo avanzamento. `Acknowledgment` lo azzera,
+        #: perche' la strozzatura e' per turno: un turno nuovo non deve ereditare il
+        #: silenzio di quello prima.
+        #: -inf e non 0.0: «mai parlato». Con 0.0 il primo Progress passava solo se
+        #: time.monotonic() era gia' oltre l'intervallo, e non e' garantito: su macOS con
+        #: Python 3.9 l'orologio parte da ~0 col processo, e il primo avanzamento taceva 25 s.
+        self._ultimo_progress_parlato: float = float("-inf")
 
     async def route(self, event: RuntimeEvent) -> bool:
         """
@@ -161,52 +195,61 @@ class EventRouter:
         Note (AC5): if _to_tts receives a type not in TTS_ALLOWED (due to an
         external call error), it discards with WARNING without enqueuing to TTS.
         """
-        match event:
-            case SpokenSummary():
-                await self._to_tts(event, event.text)
-                return True
+        # if/elif e non match/case: il modulo deve importarsi anche su Python 3.9.
+        if isinstance(event, SpokenSummary):
+            await self._to_tts(event, event.text)
+            return True
 
-            case Acknowledgment():
-                await self._to_tts(event, event.text)
-                return True
+        elif isinstance(event, Acknowledgment):
+            self._ultimo_progress_parlato = float("-inf")
+            await self._to_tts(event, event.text)
+            return True
 
-            case Question():
-                await self._to_tts(event, event.text)
-                return True
+        elif isinstance(event, Question):
+            await self._to_tts(event, event.text)
+            return True
 
-            case Error():
-                # Error: visual channel (detail) + TTS (brief speakable version).
-                # Runtime contract §7 and factory_runtime.py: TTS + visual destination.
-                self._sink.write(f"[ERROR] {event.message}\n")
-                await self._to_tts(event, f"Errore: {event.message}")
-                return False
+        elif isinstance(event, Error):
+            # Error: visual channel (detail) + TTS (brief speakable version).
+            # Runtime contract §7 and factory_runtime.py: TTS + visual destination.
+            self._sink.write(f"[ERROR] {event.message}\n")
+            await self._to_tts(event, f"Errore: {event.message}")
+            return False
 
-            case Progress():
-                pct_str = f" {event.pct:.0%}" if event.pct is not None else ""
-                self._sink.write(f"[PROGRESS{pct_str}] {event.text}\n")
-                # Optional brief TTS announcement (enable if UX requires voice feedback).
-                # The spec leaves it optional (TSK-302 DoD); default is visual only.
-                # if event.text:
-                #     await self._to_tts(event, event.text)
-                return True
+        elif isinstance(event, Progress):
+            pct_str = f" {event.pct:.0%}" if event.pct is not None else ""
+            # Lo schermo riceve l'avanzamento PIENO, sempre: e' la meta' fine del
+            # canale asimmetrico, e la plancia ci costruisce sopra il dettaglio del turno.
+            self._sink.write(f"[PROGRESS{pct_str}] {event.text}\n")
+            # La voce riceve la meta' grossolana, e non piu' di una ogni
+            # PROGRESS_TTS_INTERVALLO_S. Prima questa chiamata era commentata con
+            # «default is visual only»: una scelta ragionevole finche' NESSUN adapter
+            # emetteva `Progress` — cioe' finche' la domanda non si poneva. Ora che
+            # arriva, tacere del tutto lascerebbe senza il segnale «sta ancora
+            # lavorando» proprio chi non ha lo schermo.
+            adesso = time.monotonic()
+            if event.text and adesso - self._ultimo_progress_parlato >= PROGRESS_TTS_INTERVALLO_S:
+                self._ultimo_progress_parlato = adesso
+                await self._to_tts(event, annuncio_grossolano(event.text))
+            return True
 
-            case Artifact():
-                # INVARIANT: Artifact goes ONLY to the visual channel. Never to TTS (AC3).
-                # _to_tts is not called in this branch by design.
-                self._sink.write(f"[ARTIFACT kind={event.kind}]\n{event.content}\n")
-                return True
+        elif isinstance(event, Artifact):
+            # INVARIANT: Artifact goes ONLY to the visual channel. Never to TTS (AC3).
+            # _to_tts is not called in this branch by design.
+            self._sink.write(f"[ARTIFACT kind={event.kind}]\n{event.content}\n")
+            return True
 
-            case Done():
-                self._sink.write("[DONE]\n")
-                return False
+        elif isinstance(event, Done):
+            self._sink.write("[DONE]\n")
+            return False
 
-            case _:
-                # Unknown type (future extension): discard silently with WARNING.
-                log.warning(
-                    "EventRouter: unknown event discarded: %s",
-                    type(event).__name__,
-                )
-                return True
+        else:
+            # Unknown type (future extension): discard silently with WARNING.
+            log.warning(
+                "EventRouter: unknown event discarded: %s",
+                type(event).__name__,
+            )
+            return True
 
     async def _to_tts(self, event: RuntimeEvent, text: str) -> None:
         """

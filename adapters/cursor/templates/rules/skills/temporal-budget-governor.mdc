@@ -1,5 +1,8 @@
 ---
-description: Temporal Budget Governor — bound economico per loop evaluator-optimizer (EP-014, v2.19). Opt-in. Read-only sul wave plan. Comunica un verdict (non lo esegue). 5 verdetti: proseguire/downgrade/escalate/replan/hard-stop.
+description: >-
+  Temporal Budget Governor — bound economico per loop evaluator-optimizer (EP-014, v2.19). Opt-in.
+  Read-only sul wave plan. Comunica un verdict (non lo esegue). 5 verdetti:
+  proseguire/downgrade/escalate/replan/hard-stop.
 globs: []
 alwaysApply: false
 ---

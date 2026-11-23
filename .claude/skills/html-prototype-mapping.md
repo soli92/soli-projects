@@ -1,6 +1,7 @@
 ---
 name: html-prototype-mapping
-description: Mapping provider-specific per il backend html (T0) del Prototype Generation Layer (EP-035, PATTERN §26 candidato). Definisce come generare un prototipo HTML self-contained single-file dato uno spec/intent in input. Invocata da prototype-generation-protocol Fase 2. Fallback terminale garantito (INV-1): funziona in qualsiasi ambiente, zero dipendenze esterne.
+description: >-
+  Mapping provider-specific per il backend html del Prototype Generation Layer. Genera prototipi HTML self-contained single-file dato uno spec/intent. Invocata da prototype-generation-protocol Fase 2. Fallback terminale garantito: funziona in qualsiasi ambiente, zero dipendenze esterne.
 epic_id: EP-035
 us_id: US-121
 pattern_version: "2.25"
@@ -61,6 +62,8 @@ art_director_tokens:         # presente solo se art_director_active: true
   border_radius: "..."
   shadow: "..."
 states_hint: [...]           # lista di stati UI richiesti dalla spec (opzionale)
+variants: <1..5>             # default 1; > 1 → varianti nello STESSO index.html (INV-6),
+                             # vedi references/prototype-generation-protocol/varianti.md
 ```
 
 Se `spec_source` e' valorizzato, leggi il file e estrai: titolo/scopo, componenti
@@ -422,6 +425,8 @@ setTimeout(function() { setState('success'); }, 1500);
   qualita' del prototipo.
 - **INV-1**: questo backend e' il fallback terminale — deve sempre produrre output
   valido indipendentemente dall'ambiente. Nessun prerequisito esterno richiesto.
+- **Varianti** (`variants` > 1): tutte nello stesso `index.html` (un `<template>` per
+  direzione + selettore neutro); mai un file per variante. Dettaglio in `varianti.md`.
 - **Nessun framework JS**: solo JS vanilla in `<script>` inline. Nessun import di
   librerie (React, Vue, Alpine.js, ecc.).
 - **Path output**: sempre in `<prototyping.output_path>/<slug>/index.html`. Il

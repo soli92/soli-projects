@@ -1,5 +1,8 @@
 ---
-description: Graphify Extraction Protocol — estrazione knowledge graph da code_path (PATTERN §16+§20, v2.14 Fase 2). 5 fasi: Bootstrap → Discovery+Cost → Build Graph → Side-channel write → Log. Provider-bound a graphify (pip install graphifyy). Output raw/ + .graphify-state/.
+description: >-
+  Graphify Extraction Protocol — estrazione knowledge graph da code_path (PATTERN §16+§20, v2.14
+  Fase 2). 5 fasi: Bootstrap → Discovery+Cost → Build Graph → Side-channel write → Log.
+  Provider-bound a graphify (pip install graphifyy). Output raw/ + .graphify-state/.
 globs: []
 alwaysApply: false
 ---

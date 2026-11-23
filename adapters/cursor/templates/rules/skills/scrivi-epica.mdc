@@ -1,5 +1,7 @@
 ---
-description: Scrivi Epica — template EP-XXX con frontmatter canonico v2.11 (depends_on, status, owner). Path: management/kanban/EP-XXX-<slug>/EP-XXX.md. Tecnologia-agnostico, cita wiki, include Goals e KPI.
+description: >-
+  Scrivi Epica — template EP-XXX con frontmatter canonico v2.11 (depends_on, status, owner). Path:
+  management/kanban/EP-XXX-<slug>/EP-XXX.md. Tecnologia-agnostico, cita wiki, include Goals e KPI.
 globs: "management/kanban/**"
 alwaysApply: false
 ---

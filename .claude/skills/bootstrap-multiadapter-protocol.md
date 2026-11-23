@@ -1,6 +1,6 @@
 ---
 name: bootstrap-multiadapter-protocol
-description: Skill di scaffolding multi-adapter per il meta-prompt factory-bootstrap v2.13 (PATTERN §12.0-§12.4). Legge il registry `adapters/<name>/manifest.yaml`, risolve i template condizionali, scaffolda nei `<adapter_folder>` della factory generata. Supporta scaffolding parallelo di più adapter nello stesso bootstrap.
+description: Skill di scaffolding multi-adapter per factory-bootstrap. Legge il registry adapters/{name}/manifest.yaml, risolve template condizionali, scaffolda negli {adapter_folder} della factory. Supporta scaffolding parallelo di piu' adapter.
 ---
 # Skill — Bootstrap multi-adapter scaffolding
 

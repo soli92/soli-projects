@@ -57,7 +57,7 @@ Legge `management/kanban/` + `raw/tech_stack.md`, produce architettura e ADR.
 
 ## Limitazioni Cursor
 
-- **Modello tier**: questo ruolo usa `claude-opus-4-8` (tier_deep) in Claude Code.
+- **Modello tier**: questo ruolo usa `claude-opus-5-5` (tier_deep) in Claude Code.
   In Cursor, selezionare manualmente il modello più capace disponibile per decisioni
   architetturali critiche.
 - **TodoWrite tool**: non disponibile. Usa checklist markdown in chat.

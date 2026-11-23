@@ -1,5 +1,8 @@
 ---
-description: Dispatch Policy — contratto unico di dispatch condizionale (thin-orchestrator pattern v2.27). 8 sezioni: VCS Preflight §1, Oracle §2, A11y §3, UX/UI §4, Functional Oracle §5, Temporal §6, Fase 6 §7, Capability Advertisement §8.
+description: >-
+  Dispatch Policy — contratto unico di dispatch condizionale (thin-orchestrator pattern v2.27). 8
+  sezioni: VCS Preflight §1, Oracle §2, A11y §3, UX/UI §4, Functional Oracle §5, Temporal §6, Fase
+  6 §7, Capability Advertisement §8.
 globs: []
 alwaysApply: false
 ---

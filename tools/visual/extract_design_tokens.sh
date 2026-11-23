@@ -4,38 +4,28 @@
 
 # =============================================================================
 #
-# 
- Part of the UX/UI Review capability (EP-008), aligned to the pattern
+# Part of the UX/UI Review capability (EP-008), aligned to the pattern
 
-# 
- [[thin-agents-fat-skills-refactor]]: this is the TOOL (deterministic logic, no LLM).
+# [[thin-agents-fat-skills-refactor]]: this is the TOOL (deterministic logic, no LLM).
 
-# 
- The `design-tokens-extraction` skill and the `ux-ui-reviewer` agent call it
+# The `design-tokens-extraction` skill and the `ux-ui-reviewer` agent call it
 
-# 
- to collect CSS tokens computed by the DOM — this file does NOT judge: it outputs pure JSON.
+# to collect CSS tokens computed by the DOM — this file does NOT judge: it outputs pure JSON.
 
 #
-# 
- Backing executable for the `extract_design_tokens` tool declared in `ux-ui-reviewer.md`.
+# Backing executable for the `extract_design_tokens` tool declared in `ux-ui-reviewer.md`.
 
-# 
- Resolves root cause #1 of ADR-063 §Context (tool_uses: 0 from no backing
+# Resolves root cause #1 of ADR-063 §Context (tool_uses: 0 from no backing
 
-# 
- executable). Fail-loud on missing dependencies: no silent degradation (ADR-063 §A).
+# executable). Fail-loud on missing dependencies: no silent degradation (ADR-063 §A).
 
 #
-# 
- Technique: Playwright opens the target, injects JS that reads the CSS custom properties
+# Technique: Playwright opens the target, injects JS that reads the CSS custom properties
 
-# 
- computed from the DOM (:root and variants). Extracts variables with DS namespace (`--sd-*`,
+# computed from the DOM (:root and variants). Extracts variables with DS namespace (`--sd-*`,
 
 # `--color-*`, `--spacing-*`, `--radius-*`, `--font-*`, `--shadow-*`, `--motion-*`).
-# 
- If the namespace is not known a priori, extract ALL custom properties and leave al
+# If the namespace is not known a priori, extract ALL custom properties and leave al
 
 # calling agent for classification.
 #
@@ -44,25 +34,20 @@
 # Wiki: wiki/concepts/ux-ui-review-capability.md  [[ux-ui-review-capability]]
 #
 # -----------------------------------------------------------------------------
-# 
- INPUT CONTRACT (CLI)
+# INPUT CONTRACT (CLI)
 
-#   
-   --target <string> http/https URL of the page to inspect
+#   --target <string> http/https URL of the page to inspect
 
 #   --out <file>        file di output JSON (default: stdout)
 #
-# 
- OUTPUT CONTRACT (JSON)
+# OUTPUT CONTRACT (JSON)
 
 #   { target, tokens: { "<property-name>": "<computed-value>", ... } }
 #
 # EXIT CODES
-#   
-   0 extraction completed (tokens can be {} if target does not use custom properties)
+#   0 extraction completed (tokens can be {} if target does not use custom properties)
 
-#   
-   1 technical error (missing prerequisite, target not reachable, etc.)
+#   1 technical error (missing prerequisite, target not reachable, etc.)
 
 # =============================================================================
 
@@ -92,8 +77,7 @@ if [[ -z "$TARGET" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 
- 2. Check prerequisites — fail-loud, no silent degradation (ADR-063 §A+§D)
+# 2. Check prerequisites — fail-loud, no silent degradation (ADR-063 §A+§D)
 
 # ---------------------------------------------------------------------------
 if ! command -v node &>/dev/null; then
@@ -110,16 +94,13 @@ if ! npx playwright --version >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------------------
-# 
- 3. CSS custom properties extraction via Playwright (Node inline snippet)
+# 3. CSS custom properties extraction via Playwright (Node inline snippet)
 
-#    
-    Reads the custom properties computed on :root and on document.documentElement.
+#    Reads the custom properties computed on :root and on document.documentElement.
 
 #    Namespace DS riconosciuti: --sd-*, --color-*, --spacing-*, --radius-*,
 #    --font-*, --shadow-*, --motion-*, --z-*, --size-*, --border-*.
-#    
-    Also extracts all properties not in known namespace (complete_dump = true).
+#    Also extracts all properties not in known namespace (complete_dump = true).
 # ---------------------------------------------------------------------------
 TARGET="$TARGET" OUT_FILE="$OUT_FILE" node <<'NODE'
 const { chromium } = require('playwright');

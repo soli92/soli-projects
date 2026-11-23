@@ -1,5 +1,8 @@
 ---
-description: Apri Question — template Q_NNN per management/questions.md. Bloccante hard (blocca US) o soft (pending_clarification). Effetti collaterali: aggiorna US/TSK blocked_by o pending_clarification.
+description: >-
+  Apri Question — template Q_NNN per management/questions.md. Bloccante hard (blocca US) o soft
+  (pending_clarification). Effetti collaterali: aggiorna US/TSK blocked_by o
+  pending_clarification.
 globs: "management/**"
 alwaysApply: false
 ---

@@ -9,7 +9,7 @@ description: "Check lint su struttura pagine wiki — check-family wiki-structur
 # Lint Checks — Wiki Structure
 
 > Parte del sistema modulare lint-checks. File principale: `.claude/skills/lint-checks.md`
-> Contiene: Check 1 (orphan + broken-link), Check 4 base (coerenza wiki ↔ kanban), Check 4ag (staleness, always-on), Check 4af (embedding similarity, INFO/opt-in)
+> Contiene: Check 1 (orphan + broken-link), Check 4 base (coerenza wiki ↔ kanban), Check 4ag (staleness, always-on), Check 4af (embedding similarity, INFO/opt-in), Check 4bf/4bg (ordine del log, contatore Sources), Check 4bn (marcatori di conflitto)
 
 Check ordinati per severità: ERROR → WARNING → INFO.
 
@@ -17,7 +17,11 @@ Check ordinati per severità: ERROR → WARNING → INFO.
 
 ## Check 1 — Orphan + wikilink (scan unico)
 
-1. `Glob wiki/**/*.md` (escludi `log.md`, `index.md`, `query/`, `lint/`).
+**Eseguibile** (anche Check 4 e 4ag): `python3 tools/lint/check-wiki-structure.py [--oggi YYYY-MM-DD]`,
+dentro `tools/lint/run-deterministic.py`. Si riportano le righe, non si stimano ne' campionano.
+La prima voce di Check 4 (`wiki_page` esistente) e' riportata dal Check 3 (`broken-wiki-page`).
+
+1. `Glob wiki/**/*.md` (escludi `log.md` e i suoi archivi `log-*.md`, `index.md`, `query/`, `lint/`).
 2. Read `wiki/index.md`, estrai tutti i `[[…]]` e i path linkati.
 3. Per ogni file: se non è linkato dall'index → **WARNING orphan**.
 4. Read ogni pagina wiki: estrai `\[\[([^\]]+)\]\]`. Per ogni wikilink: verifica
@@ -44,7 +48,7 @@ semantico ma ha costo variabile.
 
 ### Algoritmo
 
-1. **Scansiona** `wiki/**/*.md` (escludi `log.md`, `lint/`, `sources/`, `index.md`).
+1. **Scansiona** `wiki/**/*.md` (escludi `log.md` e i suoi archivi `log-*.md`, `lint/`, `sources/`, `index.md`).
 2. **Leggi** il campo `updated:` (o `created:` se `updated:` assente) dal frontmatter YAML.
 3. **Calcola** `age_days = today − updated`.
 4. **Emetti** in base all'età:
@@ -103,3 +107,64 @@ Check 4ag e 4af sono complementari, non alternativi:
 
 Embedding API (Voyage-3 via Anthropic o configurabile via `embedding_model`). Se l'API
 non è raggiungibile → WARNING separato + skip del check (graceful degradation, non fail-loud).
+
+---
+
+## Check 4bb — `wiki/log.md` append-only (WARNING, detective, always-on)
+
+`python3 tools/lint/check-log-append-guard.py` (dentro `run-deterministic.py`): lancia
+`tools/wiki/log_append_guard.py` sull'ultimo commit che tocca `wiki/log.md` (`--storia N` per gli
+ultimi N). Una riga tolta o modificata senza che la stessa riga compaia in un archivio
+`wiki/log-*.md` dello stesso commit e' una perdita silenziosa di entry (R.5): **WARNING**, mai
+ERROR. Esenti righe vuote, frontmatter YAML e puntatore `> **Archivi:** ...` prima della prima
+entry. Misura sulla storia del master (`--storia 400`): 372 commit, 13 segnalati (2 con entry
+perse, recuperate in `wiki/log-recuperato-2026-10-16.md`).
+
+- [WARNING][log-righe-rimosse][4bb] wiki/log.md: il commit <sha> ha tolto N righe (M entry) senza archivio ...
+
+Cura: `python3 tools/wiki/recover_log_entries.py --commit <sha>` (dry-run senza `--apply`).
+Il blocco *preventivo* e' un altro meccanismo, opt-in: hook `pre-commit` di
+`tools/vcs/install_factory_hooks.py` con `wiki_lint.log_append_guard.hook: true`.
+
+## Check 4bc — chiusure dei gap non verificate (WARNING, advisory, always-on)
+
+`python3 tools/lint/check-gap-closures.py` (dentro `run-deterministic.py`): un gap di
+`wiki/gaps.md` e' chiuso solo se il testo di chiusura rimanda a una pagina della wiki esistente
+che cita una fonte `[^src: raw/...]` presente. Le chiusure «a parole» (senza pagina, pagina
+assente, pagina senza fonte) sono **WARNING**, mai ERROR: contano come gap da trattare.
+Riconosce i due formati di `gaps.md` (sezioni `## AAAA-MM-GG`, voci `- [ ]`/`- [x]`) e, in lettura,
+le forme di chiusura storiche delle derivate: `**Risolto (data, contesto):**`, `**Superato:**`,
+`~~CHIUSO~~` nel titolo (EP-084). Un duplicato che rimanda (`gaps.md:<riga>` o ID) a un gap chiuso
+e verificato eredita la verifica: un solo passo, un rimando a un rimando non conta.
+Dettaglio e filtri (`--tema`, `--check`): `python3 tools/wiki/verify_gap_closures.py`.
+
+- [WARNING][gap-chiuso-non-verificato][4bc] wiki/gaps.md: N gap chiusi con motivo «...»
+
+## Check 4bd — `wiki/gaps.md` append-only (WARNING, detective, advisory)
+
+`python3 tools/lint/check-gaps-append-guard.py` (dentro `run-deterministic.py`): lancia
+`tools/wiki/gaps_append_guard.py` sull'ultimo commit che tocca `wiki/gaps.md` (`--storia N` per gli
+ultimi N). Ammesse le righe aggiunte, il cambio `- [ ]` -> `- [x]` e la sostituzione di una riga
+`**Aggiornamento...**` con `**Risolto:**` nello stesso blocco di gap (regola D1 di
+`wiki-gap-protocol`). Ogni altra riga tolta o modificata e' **WARNING**, mai ERROR; a differenza
+del log non ha archivi e nessun hook di pre-commit.
+
+- [WARNING][gaps-righe-rimosse][4bd] wiki/gaps.md: il commit <sha> ha tolto o modificato N righe ...
+
+## Check 4bf e 4bg — ordine di `wiki/log.md` e contatore Sources (always-on)
+
+`python3 tools/lint/check_dati_derivati.py .` (dentro `run-deterministic.py`). 4bf (ERROR): una voce del
+log piu' vecchia di oltre 7 giorni della piu' recente che la precede. 4bg (WARNING): `## Sources (N)` di
+`wiki/index.md` diverso dal numero reale di voci `- [[...]]`; no-op se la sezione manca. Dettaglio:
+`references/lint-checks-wiki-structure/check-4bf.md`, `check-4bg.md`.
+
+
+## Check 4bn — marcatori di conflitto nei file in coda (WARNING, detective, always-on)
+
+`python3 tools/lint/check_marcatori_conflitto.py [--json] [--rev REF] [--strict] .` (dentro
+`run-deterministic.py`, lo script esegue `tools/wiki/conflict_markers_check.py --rev HEAD`). Cerca righe
+`<<<<<<< `, `=======`, `>>>>>>> ` in `wiki/log*.md`, `wiki/gaps.md`, `wiki/index.md`,
+`raw/.extraction-manifest.json` (anche JSON non valido), `management/kanban/sprint.md` (il registro sessioni non e' tracciato: non si controlla); un `=======` dentro un blocco di codice `.md` non conta. Un file illeggibile
+o git in errore e' exit 2 (controllo non eseguito), mai «pulito». Il blocco preventivo sta nei hook
+`pre-commit` e `pre-push` (`tools/vcs/install_factory_hooks.py`); il check trova cio' che e' entrato da un
+clone senza hook. Dettaglio: `references/lint-checks-wiki-structure/check-4bn.md`.

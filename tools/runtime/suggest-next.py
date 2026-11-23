@@ -81,8 +81,7 @@ def read_config_flags(config_path):
             return flags
         text = p.read_text(encoding="utf-8", errors="replace")
         if re.search(r"^\s*enabled:\s*true", text, re.MULTILINE):
-            # 
- Contextual per-section detection
+            # Contextual per-section detection
 
             pass
         if re.search(r"a11y\s*:\s*\n(?:.*\n)*?\s*enabled:\s*true", text) or \
@@ -101,17 +100,13 @@ def read_config_flags(config_path):
            re.search(r"analytics\.measurement\.enabled:\s*true", text):
             flags["analytics_enabled"] = True
         # EP-035: rileva prototyping.enabled: true
-        # 
- The prototyping block: as a top-level key may be absent (backward compat — silently skip).
+        # The prototyping block: as a top-level key may be absent (backward compat — silently skip).
 
-        # 
- NOTE: The search excludes YAML comments (lines starting with #).
+        # NOTE: The search excludes YAML comments (lines starting with #).
 
-        # 
- Pattern: top-level "prototyping:" block followed by "enabled: true" on non-comment line.
+        # Pattern: top-level "prototyping:" block followed by "enabled: true" on non-comment line.
 
-        # 
- Fallback: entry "prototyping.enabled: true" as dot-notation key (not in comments).
+        # Fallback: entry "prototyping.enabled: true" as dot-notation key (not in comments).
 
         _text_no_comments = "\n".join(
             line for line in text.splitlines()
@@ -140,12 +135,10 @@ def has_recent_prototype_in_log(log_tail, us_id, days=7):
         return False
     try:
         cutoff = datetime.utcnow().date() - timedelta(days=days)
-        # 
- Search for entries with date + PROTOTYPE_GENERATED + us_id
+        # Search for entries with date + PROTOTYPE_GENERATED + us_id
 
         # Formato log: ## YYYY-MM-DD HH:MM — prototype <id>
-        # 
- or line with PROTOTYPE_GENERATED marker: ...
+        # or line with PROTOTYPE_GENERATED marker: ...
 
         date_pattern = re.compile(r"##\s+(\d{4}-\d{2}-\d{2})")
         prototype_pattern = re.compile(
@@ -163,8 +156,7 @@ def has_recent_prototype_in_log(log_tail, us_id, days=7):
                     current_date = datetime.strptime(date_match.group(1), "%Y-%m-%d").date()
                 except ValueError:
                     current_date = None
-            # 
- Check if this line contains PROTOTYPE_GENERATED + us_id
+            # Check if this line contains PROTOTYPE_GENERATED + us_id
 
             if current_date and current_date >= cutoff:
                 if prototype_pattern.search(line) and us_pattern.search(line):
@@ -194,8 +186,7 @@ def has_design_spec_for_us(root, us_id):
         if candidate1.exists():
             return True
 
-        # 
- 2. wiki/sources/*{us_id}* with 'design' or 'spec' in the filename
+        # 2. wiki/sources/*{us_id}* with 'design' or 'spec' in the filename
 
         wiki_sources = root / "wiki" / "sources"
         if wiki_sources.is_dir():
@@ -230,20 +221,17 @@ def extract_us_id_from_log(log_tail):
     Restituisce il primo us_id trovato o None.
     """
     try:
-        # 
- Look for the last few lines that mention FE
+        # Look for the last few lines that mention FE
 
         fe_section = ""
         lines = log_tail.splitlines()
-        # 
- Look for the last section ## which contains fe layers
+        # Look for the last section ## which contains fe layers
 
         current_section_lines = []
         last_fe_section_lines = []
         for line in lines:
             if line.startswith("## "):
-                # 
- new section: save the previous one if it was FE
+                # new section: save the previous one if it was FE
 
                 section_text = "\n".join(current_section_lines)
                 if re.search(r"layer:\s*fe\b|layer=fe\b|TSK.*\bfe\b", section_text, re.IGNORECASE):
@@ -251,8 +239,7 @@ def extract_us_id_from_log(log_tail):
                 current_section_lines = [line]
             else:
                 current_section_lines.append(line)
-        # 
- Also check the last accumulated section
+        # Also check the last accumulated section
 
         section_text = "\n".join(current_section_lines)
         if re.search(r"layer:\s*fe\b|layer=fe\b|TSK.*\bfe\b", section_text, re.IGNORECASE):
@@ -295,24 +282,20 @@ def evaluate_rules(command, log_tail, flags, root):
             re.search(r"layer:\s*fe\b|layer=fe\b|TSK.*\bfe\b", log_tail, re.IGNORECASE)
         )
         if fe_in_log:
-            # 
- Rule 1: suggest /a11y if not already in the log for this US
+            # Rule 1: suggest /a11y if not already in the log for this US
 
             a11y_in_log = bool(re.search(r"/a11y\b|a11y.*done|a11y.*completat", log_tail, re.IGNORECASE))
             if not a11y_in_log and command_installed(root, "a11y"):
                 suggestions.append("Considera /a11y: TSK FE completato.")
-            # 
- Rule 2: suggest /ux-ui-review if not already in the log
+            # Rule 2: suggest /ux-ui-review if not already in the log
 
             ux_in_log = bool(re.search(r"/ux-ui-review\b|ux-ui-review.*done|ux.ui.*review.*completat", log_tail, re.IGNORECASE))
             if not ux_in_log and command_installed(root, "ux-ui-review"):
                 suggestions.append("Considera /ux-ui-review: componenti UI prodotti.")
             # EP-035 rule: suggest /prototype if prototyping enabled,
-            # 
- US has design-spec but no recent prototypes in wiki/log.md
+            # US has design-spec but no recent prototypes in wiki/log.md
 
-            # 
- Backward compat: if prototyping: not present in config → silent skip
+            # Backward compat: if prototyping: not present in config → silent skip
 
             if flags.get("prototyping_enabled", False) and command_installed(root, "prototype"):
                 us_id = extract_us_id_from_log(log_tail)
@@ -327,8 +310,7 @@ def evaluate_rules(command, log_tail, flags, root):
 
     # --- /lint rules ---
     elif cmd == "lint":
-        # 
- Rule 3: staleness in the log
+        # Rule 3: staleness in the log
 
         staleness_in_log = bool(re.search(r"staleness|WARNING staleness", log_tail, re.IGNORECASE))
         if staleness_in_log and command_installed(root, "semantic-drift-scan"):
@@ -337,14 +319,12 @@ def evaluate_rules(command, log_tail, flags, root):
     # --- /run rules ---
     elif cmd == "run":
         # Rule 4: open epic without premortem
-        # 
- Look for pattern "status: open" associated with epic (EP-NNN) without "premortem" nearby
+        # Look for pattern "status: open" associated with epic (EP-NNN) without "premortem" nearby
 
         epic_open = re.findall(r"(EP-\d+).*status:\s*open|status:\s*open.*(EP-\d+)", log_tail, re.IGNORECASE)
         premortem_in_log = bool(re.search(r"premortem", log_tail, re.IGNORECASE))
         if epic_open and not premortem_in_log and command_installed(root, "premortem"):
-            # 
- Extract the first epic id found
+            # Extract the first epic id found
 
             epic_id = ""
             for m in epic_open:
@@ -358,13 +338,11 @@ def evaluate_rules(command, log_tail, flags, root):
 
     # --- /review rules ---
     elif cmd == "review":
-        # 
- Rule 5: last entry "pass" + >=3 TSK done in the current week
+        # Rule 5: last entry "pass" + >=3 TSK done in the current week
 
         pass_in_log = bool(re.search(r"\bpass\b", log_tail, re.IGNORECASE))
         if pass_in_log:
-            # 
- Count "done" entries in the current week
+            # Count "done" entries in the current week
             today = datetime.utcnow().date()
             week_start = today - timedelta(days=today.weekday())
             week_pattern = re.compile(
@@ -431,6 +409,12 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     try:
         main()
     except Exception:

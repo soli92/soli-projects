@@ -1,6 +1,6 @@
 ---
 id: onboarding
-version: v1.0
+version: v1.1
 layer: docs
 trigger: /onboarding
 description: >
@@ -8,11 +8,12 @@ description: >
   in-chat contestuale (nessun file scritto) con 4 sezioni: factory corrente,
   task onboarding-friendly, 5 invarianti critiche lette da PATTERN.md §7,
   passo successivo statico. Tecnologia-agnostica — legge solo file locali.
+  Opt-in (onboarding_day0.enabled): Day 0 per ruolo, report esteso, benvenuto --compact.
 ---
 
 # Skill: onboarding
 
-> Invocazione: `/onboarding`
+> Invocazione: `/onboarding [--compact] [--ruolo=<ruolo>] [--check-env]` (i flag valgono solo con la modalità Day 0)
 > Output: esclusivamente in-chat. **Nessun file viene scritto** (`wiki/`,
 > `management/`, o qualsiasi altra directory).
 > Sorgenti dichiarate: `factory.config.yaml`, `management/kanban/sprint.md`,
@@ -110,15 +111,50 @@ _Il testo viene letto da `PATTERN.md §7` — si aggiorna automaticamente._
 
 ### Passo 4 — Sezione statica: passo successivo
 
-Appendi **sempre** questa sezione statica al report, senza modifiche:
+Appendi **sempre** questa sezione statica al report. Le righe marcate `[se esiste]` puntano a
+documenti del meta-framework (QUICKSTART.md e `wiki/getting-started/` non si copiano nelle
+factory derivate, seed v2-45 §2): includile solo se il file esiste, e togli il marcatore.
 
 ```
 ## Sezione 4 — Passo successivo
 
-→ Leggi: wiki/onboarding/start-here.md
-→ Ciclo di sviluppo: wiki/onboarding/dev-cycle.md
-→ Hai domande? wiki/onboarding/faq.md
+→ Verifica ambiente: /init-check (PASS/WARN/FAIL — READY/PARTIAL/BLOCKED)
+→ Capability router: /help <domanda> (fonte: CAPABILITIES.md)
+→ Istruzioni del progetto: CLAUDE.md
+→ Quick start: QUICKSTART.md                                                  [se esiste]
+→ Pattern in una pagina: wiki/getting-started/pattern-in-one-page.md           [se esiste]
+→ Installer / bootstrap: wiki/getting-started/factory-installer-quickstart.md  [se esiste]
 ```
+
+---
+
+## Modalità Day 0 per ruolo (opt-in)
+
+Si attiva con `onboarding_day0.enabled: true` in `factory.config.yaml` (default `false`: a flag
+spento la procedura sopra resta identica e i flag `--compact`/`--ruolo`/`--check-env` non esistono).
+Il ruolo sceglie solo il testo del Day 0 e **non dà né toglie permessi**. La dipendenza da
+`/promemoria` è opzionale: a `promemoria_operatori.enabled: false` il ruolo arriva da `--ruolo` oppure vale
+`generico`, e non si propone la registrazione.
+
+**Prima di eseguirla, leggi** `.claude/skills/references/onboarding/passi-1-4-dettaglio.md`
+(sostituisce i Passi 1-4 sopra) e, per comporre il report, `report-errori-sorgenti.md`. Poi:
+
+- **Passo 5 — Day 0 per ruolo**: `python3 tools/onboarding/day0.py [--ruolo <r>]`. I ruoli e le
+  etichette sono in `onboarding_day0.roles` (slug: etichetta), il testo in `onboarding_day0.file`
+  (default `.claude/skills/references/onboarding/day0-per-ruolo.md`, una sezione `## <ruolo>` a
+  ruolo più `## generico`). Exit 2 (ruolo sconosciuto): mostra l'elenco `ruoli` dell'output. Exit 1
+  (file o sezione assente): usa le tre azioni del paragrafo «prime azioni» della wiki di onboarding
+  se c'è, altrimenti `/query "cosa fa questa factory"`, `sprint.md` e `/dev <id-task>`.
+- **Passo 6 — Stato finale**: BLOCKED > PARTIAL > READY secondo la tabella Sorgenti dichiarate;
+  lo stato orienta, non ferma.
+- **`--compact`**: solo un benvenuto di al massimo 12 righe (versione, stato ambiente se
+  `/init-check` è già stato eseguito nella sessione, output di `day0.py`); niente domanda sul
+  ruolo (la fa `/promemoria --registrami --ruolo=<r>`, perché la risposta va in anagrafica).
+- **`--check-env`**: solo i Passi 2-3 del dettaglio, report ridotto con la sola Sezione 3.
+
+Verifica a un mese (per il Tech Lead, sola lettura): `python3 tools/onboarding/verifica_day0.py --dal AAAA-MM-GG`
+elenca chi si è registrato dopo la data, il ruolo e la prima attività osservata nel kanban; non decide
+nulla e richiede l'anagrafica di `/promemoria`.
 
 ---
 
@@ -129,6 +165,7 @@ Appendi **sempre** questa sezione statica al report, senza modifiche:
 | Nessun file scritto | Output esclusivamente in-chat. Non creare file in `wiki/`, `management/` o altrove. |
 | No invenzione (R.2) | Ogni dato mostrato deve provenire da una delle sorgenti dichiarate. Se un file non esiste o un campo è assente, dillo esplicitamente. |
 | Lettura live PATTERN.md | Il testo di §7 va letto al momento dell'invocazione — non è hardcodato in questa skill. |
+| Comandi ammessi (modalità Day 0) | Solo `day0.py`, `/init-check` già eseguito e il test di presenza del file di ambiente: mai il contenuto di un file di ambiente. |
 | Tecnologia-agnostica | La skill usa solo lettura di file locali. Nessun tool esterno, nessuna rete. |
 | Self-documenting | Ogni sezione dichiara la propria sorgente (es. «letto da factory.config.yaml»). |
 

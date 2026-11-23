@@ -1,5 +1,8 @@
 ---
-description: Scrivi User Story — template US-YYY atomica e contractuale (v2.11). Frontmatter: id, role, priority, status, wiki_page, blocked_by, pending_clarification, depends_on. AC verificabili. No tech-stack.
+description: >-
+  Scrivi User Story — template US-YYY atomica e contractuale (v2.11). Frontmatter: id, role,
+  priority, status, wiki_page, blocked_by, pending_clarification, depends_on. AC verificabili. No
+  tech-stack.
 globs: "management/kanban/**"
 alwaysApply: false
 ---

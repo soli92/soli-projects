@@ -1,6 +1,6 @@
 ---
 name: ingest-protocol
-description: Protocollo ReAct di Ingest per il wiki-keeper. 6 fasi con branch parallelo su N ≥ 3 raw e ramo strutturato su .kb.json (v2.9).
+description: Protocollo ReAct di Ingest per il wiki-keeper. 6 fasi (+1.ter Piano CoT EP-056) con branch parallelo su N ≥ 3 raw e ramo strutturato su .kb.json (v2.9).
 ---
 # Protocollo di Ingest
 
@@ -124,6 +124,14 @@ retry; al secondo fallimento "raw non ingerito" + report in Fase 2.
 
 Il `wiki-keeper` principale riceve gli N JSON e produce un piano unificato:
 
+0. **Validazione del contratto (prima di qualsiasi fusione)**: per ogni JSON di worker esegui
+   `python3 tools/contratti/validate-contratto.py proposed_pages <file.json>`. Exit != 0 → un solo
+   retry del worker; al secondo exit != 0 il raw resta **non ingerito** (report in Fase 2) e quel JSON
+   non entra nel merge. Il passo è **comportamentale**: lo esegue il `wiki-keeper` seguendo questo
+   protocollo, e un LLM può saltarlo; nessun gate lo impone. Uno schema valido non prova la verità
+   delle citazioni: `cite` ben formata può puntare a una fonte inesistente o che non dice quanto
+   affermato; il validatore controlla solo struttura, tipi e pattern.
+
 1. **Slug collision**: se due worker propongono lo stesso `path` con `type` compatibile →
    fonde le `proposed_pages` in una sola: `sources[]` = unione, `claims[]` = unione
    deduplicata, `summary_3lines` riscritto. Se `type` incompatibile (uno `concept`,
@@ -139,6 +147,29 @@ Il `wiki-keeper` principale riceve gli N JSON e produce un piano unificato:
    contenuti contraddicono, applica regola §10 (sezione `## Contradictions` non-distruttiva).
 5. **Contradictions flagged**: ogni entry → append `## Contradictions` alla pagina target (mai overwrite).
 
+## Fase 1.ter — Piano di pagine (CoT esplicito) (EP-056 US-202)
+
+Prima di proporre, il `wiki-keeper` sintetizza un **piano di pagine esplicito** a partire
+dai `plan_reasoning` dei worker (ramo parallelo) o dalla propria analisi (ramo seriale,
+dove il piano è prodotto inline — nessun worker). Il piano è un artefatto di ragionamento
+in-memory (mostrato in Fase 2, non necessariamente persistito) con quattro output:
+
+1. **Ordine di scrittura** — ordinamento topologico sul grafo dei wikilink: le pagine
+   referenziate vengono scritte prima delle pagine che le referenziano. Riduce i wikilink
+   dangling temporanei durante la Fase 3.
+2. **Grafo wikilink** — costruisci l'insieme dei `[[X]]` proposti; ogni `X` non risolvibile
+   verso pagina esistente o proposta è marcato **dangling** → candidato gap (Fase 3) o item
+   `dangling-concept` per sweep-reviews (EP-056 US-203, se `wiki_sweep.enabled`).
+3. **Coerenza terminologica** — se `wiki/purpose.md` esiste (EP-055), allinea titoli e termini
+   a `priority_entity_types` + `domain`; annota i termini divergenti come candidati
+   `terminology-drift` per sweep-reviews.
+4. **Claim → citazione** — elenca i claim che necessitano di `[^src:]`; quelli senza fonte
+   robusta diventano gap in Fase 3 (`wiki-gap-protocol`).
+
+Il piano rende la generazione (Fase 3) un'operazione su input strutturato, non su raw amorfo
+(razionale a/b/c, TR-llmwiki-20260824). **Nessun nuovo file obbligatorio**: il piano vive nel
+riepilogo di Fase 2. Backward-compat: ramo seriale (N<3) produce lo stesso piano inline.
+
 ## Fase 2 — Proposta (STOP)
 
 Mostra in chat:
@@ -153,6 +184,7 @@ Figure referenziate: F
 Gap identificati (prima passata): G
 Slug collisions risolte: C (lista)
 Contradictions flagged: X (lista)
+Piano CoT: <M> pagine, ordine di scrittura definito, <D> dangling, <Cl> claim da citare
 Worker falliti dopo retry: W (lista, se ramo parallel)
 Procedo?
 ```

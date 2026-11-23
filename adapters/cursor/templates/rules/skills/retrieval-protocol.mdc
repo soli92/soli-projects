@@ -1,5 +1,8 @@
 ---
-description: Retrieval Protocol — retrieval vivo e citato del tutor EP-045. 4 fasi: classificazione query → ricerca wiki → ricerca codebase → consolidamento + gap. Schemi wiki_citation e code_citation. Mai cache di sessione precedente.
+description: >-
+  Retrieval Protocol — retrieval vivo e citato del tutor EP-045. 4 fasi: classificazione query →
+  ricerca wiki → ricerca codebase → consolidamento + gap. Schemi wiki_citation e code_citation.
+  Mai cache di sessione precedente.
 globs: "wiki/**"
 alwaysApply: false
 ---

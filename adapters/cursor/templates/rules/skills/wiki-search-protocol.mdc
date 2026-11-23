@@ -1,5 +1,8 @@
 ---
-description: Wiki Search Protocol — ricerca semantica ibrida (vector+FTS+RRF) sul wiki (EP-042, v2.29). Opt-in. Thin-skill: logica in tools/wiki-search/searcher.py. Read-only (R.WS3). Fallback garantito (R.WS1).
+description: >-
+  Wiki Search Protocol — ricerca semantica ibrida (vector+FTS+RRF) sul wiki (EP-042, v2.29).
+  Opt-in. Thin-skill: logica in tools/wiki-search/searcher.py. Read-only (R.WS3). Fallback
+  garantito (R.WS1).
 globs: "wiki/**"
 alwaysApply: false
 ---

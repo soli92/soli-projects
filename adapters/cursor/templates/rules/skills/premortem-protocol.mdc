@@ -1,5 +1,8 @@
 ---
-description: Premortem Protocol — analisi rischio via prospective hindsight (PATTERN §3, v2.16). 5 fasi: Context → Frame → Raw → Deep-Dives → Sintesi. Output Risk Registry con tassonomia Tigers/Paper Tigers/Elephants. Opt-in totale, trigger manuale.
+description: >-
+  Premortem Protocol — analisi rischio via prospective hindsight (PATTERN §3, v2.16). 5 fasi:
+  Context → Frame → Raw → Deep-Dives → Sintesi. Output Risk Registry con tassonomia Tigers/Paper
+  Tigers/Elephants. Opt-in totale, trigger manuale.
 globs: []
 alwaysApply: false
 ---

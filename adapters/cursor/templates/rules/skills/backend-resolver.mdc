@@ -1,5 +1,8 @@
 ---
-description: Backend Resolver — risolve il backend di prototipazione ottimale (EP-035). Due assi: ASSE 1 (intent→preferito) + ASSE 2 (availability probe). html sempre disponibile (INV-1). Read-only pura funzione. Marker: BACKEND_RESOLVED/DEGRADED/UNAVAILABLE_STRICT.
+description: >-
+  Backend Resolver — risolve il backend di prototipazione ottimale (EP-035). Due assi: ASSE 1
+  (intent→preferito) + ASSE 2 (availability probe). html sempre disponibile (INV-1). Read-only
+  pura funzione. Marker: BACKEND_RESOLVED/DEGRADED/UNAVAILABLE_STRICT.
 globs: []
 alwaysApply: false
 ---

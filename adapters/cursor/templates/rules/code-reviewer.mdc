@@ -68,7 +68,7 @@ Le 3 passate (idiomaticità, design, robustezza) girano sequenzialmente in Curso
 
 ## Limitazioni Cursor
 
-- **Modello tier**: questo ruolo usa `claude-opus-4-8` (tier_deep) in Claude Code.
+- **Modello tier**: questo ruolo usa `claude-opus-5-5` (tier_deep) in Claude Code.
   Selezionare manualmente il modello più capace per review critiche.
 - **Passate parallele**: in Cursor le 3 passate sono sequenziali.
 - **Bash**: usa terminal integrato per invocare `graphify get_impact_radius` se necessario.

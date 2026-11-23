@@ -23,14 +23,11 @@ import sys
 from pathlib import Path
 
 
-# 
- Regex to capture `nested.field: value` declarations in notes.
+# Regex to capture `nested.field: value` declarations in notes.
 
-# 
- The field must contain at least one period (e.g. code_quality.enabled).
+# The field must contain at least one period (e.g. code_quality.enabled).
 
-# 
- The value is limited to: true | false | an integer | an alphanumeric word-dash.
+# The value is limited to: true | false | an integer | an alphanumeric word-dash.
 
 _NOTES_PATTERN = re.compile(
     r'(\w[\w._]*(?:\.\w[\w._]*)+):\s*(true|false|\d+|[\w-]+)'
@@ -101,14 +98,11 @@ def check_notes_config(factory_path: Path) -> int:
         print("[lint/notes-config] 0 warning(s) trovati.")
         return 0
 
-    # 
- Removes double-quoted substrings before applying the regex.
+    # Removes double-quoted substrings before applying the regex.
 
-    # 
- Avoid false positives from historical references or citations as "field: stale-value".
+    # Avoid false positives from historical references or citations as "field: stale-value".
 
-    # 
- Example: notes declared "vcs.mode: none" → skip (was old, now correct).
+    # Example: notes declared "vcs.mode: none" → skip (was old, now correct).
 
     notes_clean = re.sub(r'"[^"]*"', "", notes)
 
@@ -121,20 +115,16 @@ def check_notes_config(factory_path: Path) -> int:
         actual_value, found = _get_nested(config, field_path)
 
         if not found:
-            # 
- Field does not exist in config: skip (not error, field might
+            # Field does not exist in config: skip (not error, field might
 
-            # 
- be deprecated or declared for derived factories).
+            # be deprecated or declared for derived factories).
 
             print(f"  OK:   {field_path} (non trovato nel config — skip)")
             continue
 
-        # 
- Skip complex values (dict/list): not comparable to a declaration
+        # Skip complex values (dict/list): not comparable to a declaration
 
-        # 
- scale in the notes. Typically config blocks documented as TEMPLATE.
+        # scale in the notes. Typically config blocks documented as TEMPLATE.
         if isinstance(actual_value, (dict, list)):
             print(f"  OK:   {field_path} (valore complesso nel config — skip)")
             continue

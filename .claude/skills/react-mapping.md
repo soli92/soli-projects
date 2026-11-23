@@ -1,6 +1,6 @@
 ---
 name: react-mapping
-description: Mapping provider-specific per il backend react (T1) del Prototype Generation Layer (EP-035, PATTERN §26 candidato). Definisce come generare componenti React (.tsx/.jsx), storie Storybook e fixture dati dato uno spec/intent in input. Invocata da prototype-generation-protocol Fase 2 quando selected_backend == react. Produce artefatti production-ready handoff-ready per fe-dev.
+description: Mapping provider-specific per il backend react del Prototype Generation Layer. Genera componenti React (.tsx/.jsx), storie Storybook e fixture dato uno spec/intent. Invocata da prototype-generation-protocol Fase 2 quando selected_backend == react.
 epic_id: EP-035
 us_id: US-124
 pattern_version: "2.25"

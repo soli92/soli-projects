@@ -1,7 +1,8 @@
 ---
 name: db-dev
+reparto: sviluppo
 description: Database developer agent — consuma TSK con layer=db e consumer=agent, scrive migration/schema in code_path.
-model: claude-sonnet-4-6
+model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]
 capabilities:
   - code-development       # implementa TSK layer=db in code_path
@@ -55,3 +56,5 @@ Vedi `dev-protocol` e `dev-handoff`.
 - **Standards verbatim** su retention / data residency / encryption-at-rest
   citati nei raw.
 - Atomicità: una migration per TSK.
+- **Comandi di shell portabili**: segui `.claude/skills/shell-portability.md` (POSIX, flag
+  comuni a GNU e BSD, Python per il parsing; su Windows tool `Bash`, mai PowerShell).

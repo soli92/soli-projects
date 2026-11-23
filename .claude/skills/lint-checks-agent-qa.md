@@ -62,7 +62,7 @@ Il report lint include per ogni WARNING: `tsk_id`, data prima occorrenza `status
 
 **Backward compat**:
 
-- Il check **non** emette WARNING su TSK `done` o `in-progress`
+- Il check **non** emette WARNING su TSK `done` o `in_progress`
 - Il check **non** emette WARNING su TSK `failed` con `failure_classification:` già compilato
 - Il check **non** valida i valori dell'enum (responsabilità futura distinta); segnala solo
   l'assenza del campo su TSK falliti datati
@@ -173,6 +173,12 @@ quarantena + campo `quarantined_since_runs`) + `factory.config.yaml.qa_layer.fla
 
 ## Check 4ai — Agent Infrastructure Integrity (WARNING, always-on)
 
+> **Eseguito da script** (dal 2026-11-16): `python3 tools/lint/check-agent-infrastructure.py` dentro
+> `run-deterministic.py`. L'esecutore riporta le righe dello script e non rifa' il check: il testo sotto resta
+> la specifica e il riferimento dei test di parita' (`tests/test_check_agent_infrastructure.py`, scenari 1-6).
+> Differenza dichiarata: per 4ai.3 sono candidati gli slash-command in backtick (`` `/run` ``) e i path
+> `.claude/commands/<nome>.md`, non gli slash nudi nel testo, che sono quasi sempre path.
+
 **Trigger**: sempre attivo — verifica l'integrità strutturale del layer agenti (`.claude/agents/`).
 **Severità**: WARNING — mai ERROR, mai `heal-eligible`. Non blocca il lint.
 **Audience**: maintainer che aggiungono, rinominano o rimuovono agenti, skill o comandi.
@@ -201,7 +207,7 @@ quarantena + campo `quarantined_since_runs`) + `factory.config.yaml.qa_layer.fla
 ### Invarianti
 
 - **Warning-only**: nessun ERROR — un riferimento pendente non blocca la factory (la skill o il
-  comando potrebbe essere in sviluppo / in-progress).
+  comando potrebbe essere in sviluppo / in_progress).
 - **Never heal-eligible**: la risoluzione richiede giudizio semantico (creare la skill/command
   mancante o correggere il nome nel body dell'agente).
 - **Read-only**: legge solo `.claude/agents/`, `.claude/skills/`, `.claude/commands/`.
@@ -240,6 +246,11 @@ PATTERN §2 (thin-agents-fat-skills).
 ---
 
 ## Check 4aj — Model Registry Consistency (INFO, always-on)
+
+> **Eseguito da script come Check 4bm** (dal 2026-11-16): `python3 tools/lint/check-model-tier.py`
+> (sezione in `lint-checks-agent-fleet.md`). Lo script copre questo algoritmo e lo rende piu' severo: il
+> `model:` fuori registro e' ERROR (non INFO) e gli agenti in `overrides` sono verificati, non saltati.
+> L'esecutore non rifa' 4aj: riporta le righe di 4bm. Il testo sotto resta come riferimento storico.
 
 **Trigger**: solo se `factory.config.yaml.models.routing` è presente (Central Model Registry).
 **Severità**: INFO — non blocca il lint, non è `heal-eligible`. Audience: maintainer che

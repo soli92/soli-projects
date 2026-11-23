@@ -188,3 +188,67 @@ Vedi wiki/runbooks/content-share-setup.md
 4ak → `factory.config.yaml.content_share` + EP-048 (Content Share Consumer Layer) +
 `wiki/runbooks/content-share-setup.md` + PATTERN §32 (Content Share Layer) +
 skill `content-share-protocol.md` (Fase 0 Pre-flight check).
+
+---
+
+## Check 4aq — Path portabili cross-platform (ERROR, mai heal-eligible)
+
+**Cosa verifica**: che nessun path **tracciato da git** sia illegale sul filesystem
+Windows. Un solo nome file invalido rende impossibile `git pull` e `git clone`
+dell'**intero repo** per chi lavora su Windows:
+
+```
+error: invalid path 'validation/release-gates/v2.24.0/2026-06-26T18:00:00Z-pass.log'
+fatal: unable to checkout working tree
+```
+
+Il difetto **non e' riparabile lato client**: il nome arriva dal repository. Per questo
+il check e' ERROR e non WARNING — ed e' la ragione per cui non basta un hook locale.
+
+> **[TRIGGER VINCOLANTE]** Origine (incidente 2026-09-16) e tabella delle 6 regole verificate:
+> `.claude/skills/references/lint-checks-config/check-4aq.md`. Leggila prima di interpretare un finding.
+
+### Esecuzione
+
+Il check e' **deterministico e delegato a uno script**: non richiede giudizio del modello.
+
+```bash
+python3 tools/lint/check-portable-paths.py            # exit 1 se viola
+python3 tools/lint/check-portable-paths.py --json     # machine-readable
+```
+
+Regressione coperta da `tools/tests/test_meta_framework.py::TestPortablePaths`
+(3 test, incluso un test che verifica che il checker **fallisca** sui nomi cattivi).
+
+### Vincoli
+
+- **ERROR**: non e' igiene, e' rottura di accesso al repo per un'intera piattaforma.
+- **Mai heal-eligible**: rinominare un file tracciato richiede `git mv` + aggiornamento
+  dei riferimenti, quindi passa da un umano o da un TSK esplicito.
+- **Read-only**: legge solo l'output di `git ls-files`.
+- **Always-on**: nessun flag di config. Vale per ogni factory, derivata inclusa.
+
+### Output format
+
+```
+## ERROR
+- [ERROR][non-portable-path][4aq] validation/release-gates/v2.24.0/2026-06-26T18:00:00Z-pass.log contiene ':' (vietato su Windows): rende impossibile git pull/clone del repo su Windows. Rinominare con `git mv` usando la forma ISO-8601 basic (2026-06-26T180000Z-pass.log). Verificare con python3 tools/lint/check-portable-paths.py.
+```
+
+### Cross-link
+
+4aq → `tools/lint/check-portable-paths.py` (implementazione) +
+`tools/tests/test_meta_framework.py::TestPortablePaths` (regressione) +
+`.claude/skills/release-validation-gate.md` §Post-Step 5 (vincolo sul nome del log,
+causa dell'incidente) + `.claude/commands/release.md` (artefatti prodotti).
+
+---
+
+## Check 4ax — `ignore = dirty` sui submodule (WARNING, heal-eligible)
+
+`python3 tools/lint/check-submodule-ignore.py` (dentro `run-deterministic.py`): ogni sezione di
+`.gitmodules` dichiara `ignore = dirty`, altrimenti ogni `git status` sul padre apre un processo
+per submodule. Heal: `git config -f .gitmodules submodule.<nome>.ignore dirty`.
+
+> **[TRIGGER VINCOLANTE]** Misure, cosa resta visibile, output e cross-link:
+> `.claude/skills/references/lint-checks-config/check-4ax.md`. Leggila prima di eseguire il check.

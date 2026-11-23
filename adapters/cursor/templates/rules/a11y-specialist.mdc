@@ -36,7 +36,7 @@ Esegui dalla CWD del `code_path/package target`.
 
 ## Procedura
 
-Segui `[accessibility-testing-protocol](mdc:.cursor/rules/skills/accessibilty-testing-protocol.mdc)` come
+Segui `[accessibility-testing-protocol](mdc:.cursor/rules/skills/accessibility-testing-protocol.mdc)` come
 procedura operativa (5 step: Adapter Detect → `run_a11y_scan` → Severity+WCAG mapping →
 Manual Checks → Report Standard).
 

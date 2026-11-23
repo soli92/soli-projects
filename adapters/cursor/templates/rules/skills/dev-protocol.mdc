@@ -70,7 +70,7 @@ Edit TSK: `status: in-progress`, `updated: YYYY-MM-DD HH:MM`.
 
 ## Analytics Instrumentation (opt-in v2.19, `analytics.measurement.enabled: true` AND `analytics.dogfooding.enabled: true`)
 
-4 punti di iniezione via `tools/analytics/record-event.sh`:
+4 punti di iniezione via `tools/analytics/record-event.py`:
 - `state: started` (Fase 2: todo→in-progress)
 - `state: finished` (Fase 5: in-progress→done)
 - `state: blocked` (Fase 4: DoD fallisce)
@@ -91,4 +91,4 @@ Payload allowlist-compliant (ADR-040): mai contenuto file, prompt, env vars, seg
 
 - **multi-file**: usa Edit/Write sequenzialmente; no parallel tool calls.
 - **git commands**: usa terminal integrato Cursor per staging/commit; attendi gate umano.
-- **Analytics**: usa terminal `bash tools/analytics/record-event.sh <payload>`.
+- **Analytics**: usa terminal `python3 tools/analytics/record-event.py --event '<payload>'`.

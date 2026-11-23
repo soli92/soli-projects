@@ -57,7 +57,7 @@ TSK <id> done senza event log/effort. Verificare che `record_task_event` (US-033
 
 **Distinta da Check 4r** (EP-010 US-042): 4q **misura il done** (gate `required_on_done`,
 trigger su `status: done` senza `cost_event_log`/`effort_hours`); 4r **enforce la stima al
-kickoff** (gate `required_on_kickoff`, trigger su TSK `todo|in-progress` senza `estimate_id`). Asse
+kickoff** (gate `required_on_kickoff`, trigger su TSK `todo|in_progress` senza `estimate_id`). Asse
 temporale opposto: 4q guarda indietro (consuntivo), 4r guarda avanti (preventivo).
 
 ---
@@ -74,7 +74,7 @@ del derivatore di factory enterprise, non automatizzabile: il lint informa, non 
 
 **Distinta da Check 4q** (EP-009 US-039): 4q **misura il done** (gate `required_on_done`,
 trigger su `status: done` senza `cost_event_log`/`effort_hours`); 4r **enforce la stima al
-kickoff** (gate `required_on_kickoff`, trigger su TSK `todo|in-progress` di un nuovo
+kickoff** (gate `required_on_kickoff`, trigger su TSK `todo|in_progress` di un nuovo
 progetto/EP senza `estimate_id`). Asse temporale opposto: 4q guarda indietro (consuntivo),
 4r guarda avanti (preventivo). Gate, trigger e messaggio sono indipendenti.
 
@@ -83,7 +83,7 @@ progetto/EP senza `estimate_id`). Asse temporale opposto: 4q guarda indietro (co
 ```
 factory.config.yaml.analytics.estimation.required_on_kickoff == true
 AND TSK.layer in ['fe', 'be', 'db', 'qa']
-AND TSK.status in ['todo', 'in-progress']
+AND TSK.status in ['todo', 'in_progress']
 AND TSK in nuovo progetto/EP (project_id non visto in storia precedente)
 AND TSK.frontmatter.estimate_id absent (o vuoto)
 AND NOT (TSK.frontmatter.estimate_skip == true)

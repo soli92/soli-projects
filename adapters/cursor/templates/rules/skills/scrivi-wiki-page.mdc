@@ -1,5 +1,7 @@
 ---
-description: Scrivi Wiki Page — template karpathy-style per una pagina wiki. Struttura: frontmatter + Descrizione + Come funziona + Motivazione + Limitazioni + Fonti. Status sempre draft all'inizio.
+description: >-
+  Scrivi Wiki Page — template karpathy-style per una pagina wiki. Struttura: frontmatter +
+  Descrizione + Come funziona + Motivazione + Limitazioni + Fonti. Status sempre draft all'inizio.
 globs: "wiki/**"
 alwaysApply: false
 ---

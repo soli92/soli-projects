@@ -1,6 +1,7 @@
 ---
 name: interaction-drive-protocol
-description: Skill interna condivisa — single source of truth per l'esecuzione di passi di interazione Playwright scriptati. Vocabolario 6 azioni (click/type/set_input_files/wait_for/wait_ms/keyboard). Consumatori: functional-oracle-protocol (EP-018) + visual-oracle-protocol/US-020 (EP-005, migrazione opzionale). Niente MCP, Bash + Playwright (ADR-008/ADR-066).
+description: >-
+  Skill interna per l'esecuzione di passi di interazione Playwright scriptati. Vocabolario 6 azioni: click/type/set_input_files/wait_for/wait_ms/keyboard. Consumatori: functional-oracle-protocol + visual-oracle-protocol. Bash + Playwright, niente MCP.
 ---
 # Protocollo Interaction Drive — esecuzione Playwright scriptata condivisa
 

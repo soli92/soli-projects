@@ -1,5 +1,8 @@
 ---
-description: Caveman Protocol — compressione output payload messaging agent-to-agent (PATTERN §20, v2.14). 5 fasi: Bootstrap → Identify Channel → Apply Compression → Drift Check → Log. Allow-list R.C1: to_user/to_artifact/propagate_resolution sempre off.
+description: >-
+  Caveman Protocol — compressione output payload messaging agent-to-agent (PATTERN §20, v2.14). 5
+  fasi: Bootstrap → Identify Channel → Apply Compression → Drift Check → Log. Allow-list R.C1:
+  to_user/to_artifact/propagate_resolution sempre off.
 globs: []
 alwaysApply: false
 ---

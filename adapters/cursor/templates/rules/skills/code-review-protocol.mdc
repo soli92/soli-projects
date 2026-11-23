@@ -1,5 +1,8 @@
 ---
-description: Code Review Protocol — CQRL review qualitativa post-Develop (PATTERN §19, v2.12). 5 fasi: Bootstrap → Stack detection → 3 Passate parallele → Aggregator → Router. Gated su code_quality.enabled.
+description: >-
+  Code Review Protocol — CQRL review qualitativa post-Develop (PATTERN §19, v2.12). 5 fasi:
+  Bootstrap → Stack detection → 3 Passate parallele → Aggregator → Router. Gated su
+  code_quality.enabled.
 globs: "management/kanban/**"
 alwaysApply: false
 ---

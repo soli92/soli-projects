@@ -277,7 +277,7 @@ PATTERN §18 nota inter-wave + §3 «Temporal Handoff».
 
 A flag spento su uno dei due → 4ab-bis no-op totale (backward compat R.P3).
 
-**Trigger**: TSK con `estimate: xl` AND `status: in-progress|done` AND assenza del file
+**Trigger**: TSK con `estimate: xl` AND `status: in_progress|done` AND assenza del file
 `management/state/<TSK-id>.json` AND assenza di `temporal_state: false` esplicito nel frontmatter.
 
 **Esenzione**: frontmatter TSK con `temporal_state: false` + `notes:` non vuoto → no WARNING
@@ -290,7 +290,7 @@ multi-step.» Solo se `temporal.state_machine.enabled: true`.
 
 **Output** (messaggio):
 ```
-[WARNING][temporal-state-missing][4ab-bis] TSK-<id> (estimate: xl) in-progress senza state file
+[WARNING][temporal-state-missing][4ab-bis] TSK-<id> (estimate: xl) in_progress senza state file
 management/state/<id>.json. Attivare temporal.state_machine.enabled: true o aggiungere
 temporal_state: false con notes. Vedi ADR-029 §E.
 ```

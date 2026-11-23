@@ -1,5 +1,8 @@
 ---
-description: HTML Prototype Mapping — genera prototipo HTML self-contained single-file (EP-035, backend T0). INV-6: nessun asset esterno. css_strategy tailwind-cdn (unico URL esterno ammesso) | inline | vanilla. Invocata da prototype-generation-protocol Fase 2.
+description: >-
+  HTML Prototype Mapping — genera prototipo HTML self-contained single-file (EP-035, backend T0).
+  INV-6: nessun asset esterno. css_strategy tailwind-cdn (unico URL esterno ammesso) | inline |
+  vanilla. Invocata da prototype-generation-protocol Fase 2.
 globs: []
 alwaysApply: false
 ---

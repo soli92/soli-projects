@@ -1,5 +1,8 @@
 ---
-description: Stack Detector — riconosce lingua, framework, versione da un albero di codice (3 fasi: manifest scan + config framework + sampling import). Output JSON con ruleset_id e confidence. Condivisa fra code-reviewer e repo-sync.
+description: >-
+  Stack Detector — riconosce lingua, framework, versione da un albero di codice (3 fasi: manifest
+  scan + config framework + sampling import). Output JSON con ruleset_id e confidence. Condivisa
+  fra code-reviewer e repo-sync.
 globs: []
 alwaysApply: false
 ---

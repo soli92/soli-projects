@@ -1,5 +1,8 @@
 ---
-description: Temporal Estimate Protocol — stima adattiva del tempo rimanente da progresso osservato (Layer 3 EP-043, v2.30). Opt-in. Input: task_estimate (S/M/L/XL) + elapsed_ms + steps. Output: temporal_estimate con recommendation continue/warn/escalate.
+description: >-
+  Temporal Estimate Protocol — stima adattiva del tempo rimanente da progresso osservato (Layer 3
+  EP-043, v2.30). Opt-in. Input: task_estimate (S/M/L/XL) + elapsed_ms + steps. Output:
+  temporal_estimate con recommendation continue/warn/escalate.
 globs: []
 alwaysApply: false
 ---

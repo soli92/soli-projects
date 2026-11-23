@@ -1,13 +1,14 @@
 ---
 id: wiki-search-protocol
-version: v2.28
+version: v2.29
 layer: docs
 requires: wiki_search.enabled
+description: Contratto thin-skill per la ricerca semantica ibrida vector+FTS+RRF sul wiki (EP-042, opt-in). Definisce input, output e precondizioni; logica implementata in tools/wiki-search/searcher.py. Sola lettura (R.WS3).
 ---
 
 # Skill: wiki-search-protocol
 
-**Versione:** v2.28 | **Invocabile da:** wiki-query, product-manager, lead-architect, tpm, wiki-lint
+**Versione:** v2.29 (ADR-C, TSK-504) | **Invocabile da:** wiki-query, product-manager, lead-architect, tpm, wiki-lint
 **Scope:** read-only — questa skill non scrive sull'indice (invariante R.WS3)
 
 Contratto di interfaccia thin-skill per la ricerca semantica ibrida sul wiki (EP-042,
@@ -18,6 +19,21 @@ Segue il pattern thin-skill del framework (cfr. `wiki-keeper-worker-protocol.md`
 `parallel-scheduling.md`): definisce input / output / precondizioni / post-condizioni.
 
 ---
+
+## Backend `fts5` (default senza dipendenze)
+
+`wiki_search.backend` (`auto` | `fts5` | `hybrid`) sceglie il motore. Con `auto` si usa `hybrid`
+solo se `lancedb` e `sentence_transformers` sono importabili, altrimenti `fts5`. Con `fts5`:
+
+- `HybridSearcher.search()` delega a `tools/wiki-search/fts_index.py` e restituisce lo stesso
+  formato `{results, fallback}`; `mode` e' ignorato, `filters` accetta `section` e `status`.
+- La precondizione sull'indice `index.lance` non si applica: l'indice e' `.wiki-search/fts.sqlite`
+  e, se manca, la prima ricerca lo costruisce (pochi secondi).
+- CLI diretta, utile a un agente con Bash:
+  `python3 tools/wiki-search/fts_index.py search "<query>" --top 5 --json`.
+- Il `score` e' BM25 (piu' alto = piu' rilevante) e non e' confrontabile con quello RRF di `hybrid`.
+- Gli step 1-4 sotto descrivono il percorso `hybrid`; con `fts5` lo Step 1 e' sempre "available"
+  e il fallback lineare (Step 4) scatta solo se SQLite non ha il modulo FTS5.
 
 ## Input
 
@@ -205,13 +221,44 @@ silenzioso e trasparente.
 
 ---
 
+## §4 — Chunking strategy (ADR-C, TSK-504, EP-042 Phase 2)
+
+Il campo `wiki_search.chunking` in `factory.config.yaml` controlla l'algoritmo
+di spezzamento dei documenti wiki in chunk prima dell'embedding:
+
+```yaml
+wiki_search:
+  chunking: h2_section   # default, backward compat
+  # chunking: ast_aware  # ADR-C: rispetta code fence per .md, tree-sitter per codice
+```
+
+| Valore | Descrizione | Dep |
+|---|---|---|
+| `h2_section` | Split su heading H2 (comportamento originale EP-042). Default. | nessuna |
+| `ast_aware` | Rispetta i boundary di code fence (`` ``` `` e `~~~`) nei file `.md` (R.WS1): non spezza mai un chunk a metà fence. Per file `.py/.ts/.go/.rs` usa tree-sitter per estrarre boundary function/class (EP-054 L2). Fallback silente a `h2_section` se tree-sitter non disponibile (R.WS1). | tree-sitter (opz.) |
+
+**Regole d'uso:**
+- `chunking: h2_section` (default) — nessun requisito aggiuntivo, backward compat totale.
+- `chunking: ast_aware` — consigliato per wiki con molti runbook contenenti code block lunghi.
+  Richiede reindex (`/wiki-search reindex --full`) dopo aver cambiato il valore.
+- Invariante R.WS1: se tree-sitter non e' installato, `ast_aware` degrada silenziosamente
+  a `h2_section` senza errori verso l'utente o verso l'indice.
+- Il campo `section` nel risultato di ricerca puo' diventare piu' granulare con `ast_aware`
+  (es. `def my_func` invece di nome heading H2) ma il tipo resta `string` (schema invariato).
+
+La strategia viene letta da `HybridSearcher.__init__` (campo `self._chunking_strategy`) e
+passata a `WikiIndexer(chunking_strategy=...)` al momento del build index.
+
 ## Cross-link
 
 - `tools/wiki-search/searcher.py` — implementazione `HybridSearcher` (EP-042, TSK-312)
+- `tools/wiki-search/indexer.py` — `chunk_ast_aware`, `chunk_document` (ADR-C, TSK-504)
+- `tools/wiki-search/tests/test_chunking.py` — test AC4 (fence non spezzata) + AC5 (fallback silente)
 - `.claude/agents/wiki-query.md` §Wiki Search Enhancement — primo consumatore della skill
 - `factory.config.yaml` blocco `wiki_search:` — configurazione del layer (TSK-319)
 - `PATTERN.md §31` — Hybrid Wiki Search Layer (TSK-320)
 - `wiki/runbooks/wiki-search-installation.md` — prerequisiti installazione indice
+- `wiki/decisions/tavola-rotonda-TR-qmd-20260902-2026-09-02.md` — ADR-C (anchor TSK-504)
 
 ---
 

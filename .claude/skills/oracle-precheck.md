@@ -1,6 +1,10 @@
 ---
 name: oracle-precheck
-description: Skill interna (PATTERN §16/§19, EP-006 US-023, ADR-010 + ADR-012 §C) — gate deterministico pre-dispatch per TSK FE. Verifica le 4 condizioni (a)-(d) OR-aggregate (no LLM runtime) e ritorna {passed, satisfied_by, message}. Invocata dall'orchestrator solo con fe_correctness.dispatch_gate: true.
+description: >-
+  Skill interna (PATTERN §16/§19, EP-006 US-023, ADR-010 + ADR-012 §C) — gate deterministico
+  pre-dispatch per TSK FE. Verifica le 4 condizioni (a)-(d) OR-aggregate (no LLM runtime) e
+  ritorna {passed, satisfied_by, message}. Invocata dall'orchestrator solo con
+  fe_correctness.dispatch_gate: true.
 ---
 # Skill — Oracle Pre-Check
 

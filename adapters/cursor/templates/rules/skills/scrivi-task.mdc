@@ -1,5 +1,8 @@
 ---
-description: Scrivi Task — template TSK-ZZZ atomico (v2.11). Frontmatter: id, sprint, layer, consumer, priority, estimate, status, depends_on, blocked_by, code_path. DoD FE State Matrix opt-in. Atomic: una unità testabile.
+description: >-
+  Scrivi Task — template TSK-ZZZ atomico (v2.11). Frontmatter: id, sprint, layer, consumer,
+  priority, estimate, status, depends_on, blocked_by, code_path. DoD FE State Matrix opt-in.
+  Atomic: una unità testabile.
 globs: "management/kanban/**"
 alwaysApply: false
 ---

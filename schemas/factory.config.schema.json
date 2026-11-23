@@ -6,6 +6,60 @@
   "type": "object",
   "properties": {
 
+    "project": {
+      "type": "object",
+      "description": "Identita' della factory. `pattern_version` qui vale come quello di primo livello (factory-upgrade, check-version-coherence); `name` lo legge smlib.factory_name.",
+      "properties": {
+        "name":            { "type": "string" },
+        "owner":           { "type": "string" },
+        "language":        { "type": "string" },
+        "pattern_version": { "type": "string" }
+      }
+    },
+
+    "wiki": {
+      "type": "object",
+      "description": "Sorgente di alimentazione della wiki scelta al bootstrap (factory-bootstrap, bootstrap-validation-protocol).",
+      "properties": {
+        "feeding_source": { "type": "string" },
+        "code_path_ref":  { "type": "string" }
+      }
+    },
+
+    "lint": {
+      "type": "object",
+      "description": "Regole del lint deterministico che variano per factory; assenti = REGOLE_DEFAULT di tools/lint/lint_comune.py (EP-072 TSK-773)",
+      "properties": {
+        "kanban": {
+          "type": "object",
+          "properties": {
+            "scope": { "enum": ["all", "open"] },
+            "required": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+            "warning": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+            "layer_severity": { "enum": ["error", "warning"] },
+            "layer_segment": { "type": "boolean" },
+            "id_duplicate": { "type": "boolean" },
+            "equivalents": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+            "in_progress_needs_sprint": { "type": "boolean" }
+          }
+        },
+        "wiki": {
+          "type": "object",
+          "properties": {
+            "orphan": { "enum": ["index", "reachability"] },
+            "append_only_links": { "enum": ["error", "info"] },
+            "date_fields": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+
+    "schema_local_keys": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Chiavi top-level proprie della factory, assenti dallo schema per scelta (check-config-schema-coverage le riporta come INFO, non ERROR). EP-072"
+    },
+
     "pattern_version": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$",
@@ -43,7 +97,7 @@
           "folder":   { "type": "string", "description": "Scaffolding folder (e.g. .claude, .cursor)" },
           "maturity": {
             "type": "string",
-            "enum": ["full", "partial", "manifest-only"],
+            "enum": ["full", "core", "partial", "manifest-only"],
             "description": "Adapter maturity"
           }
         },
@@ -233,7 +287,7 @@
       "description": "DAG-based parallel scheduler (v2.11, PATTERN §18)",
       "properties": {
         "enabled":                { "type": "boolean", "description": "true → parallel wave dispatch" },
-        "max_parallel":           { "type": "integer", "minimum": 1, "maximum": 10, "description": "Fan-out cap per turn" },
+        "max_parallel":           { "type": "integer", "minimum": 1, "description": "Fan-out cap per turn (R.S3, default 4). Nessun tetto di schema: oltre parallel_gate_threshold decide il gate umano" },
         "parallel_gate_threshold":{ "type": "integer", "minimum": 1, "description": "Human gate threshold for parallel sub-agents" },
         "code_path_conflict": {
           "type": "string",
@@ -277,6 +331,17 @@
       "properties": {
         "enabled":        { "type": "boolean", "description": "Master switch CQRL" },
         "max_iterations": { "type": "integer", "minimum": 1, "description": "Bound review loop (R.Q4, default 3)" },
+        "trigger_default": {
+          "type": "object",
+          "description": "Review di default per layer/consumer: dev-protocol Fase 4-quater imposta review_status: pending, dispatch-policy §12 dispatcha code-reviewer. Assente = solo opt-in per TSK (EP-072 TSK-778)",
+          "properties": {
+            "enabled":               { "type": "boolean" },
+            "layer":                 { "type": "array", "items": { "type": "string" } },
+            "consumer":              { "type": "array", "items": { "type": "string" } },
+            "review_status_field":   { "type": "string" },
+            "review_status_default": { "type": "string" }
+          }
+        },
         "thresholds": {
           "type": "object",
           "properties": {
@@ -294,7 +359,8 @@
             "design":            { "type": "boolean" },
             "robustness":        { "type": "boolean" },
             "premortem-on-merge":{ "type": "boolean" },
-            "accessibility":     { "type": "boolean" }
+            "accessibility":     { "type": "boolean" },
+            "spec_adherence":    { "type": "boolean", "description": "Passata 6 — aderenza alla specifica del TSK (EP-077, default false)" }
           }
         },
         "router": {
@@ -334,6 +400,73 @@
             "digest_cadence":     { "type": "string" }
           }
         }
+      }
+    },
+
+    "ponytail": {
+      "type": "object",
+      "description": "Ponytail Decision Ladder — YAGNI gate (v2.39, EP-057, opt-in). Invariante R.PY1: il pass yagni-ladder NON può downgrade/sopprimere findings di security/a11y/trust-boundary (non bypassabile via config). ponytail.passes.yagni_ladder richiede code_quality.enabled: true.",
+      "default": {},
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Master switch EP-057 (default false)" },
+        "passes": {
+          "type": "object",
+          "description": "Yagni-ladder passes opt-in (abilita Lint Check 4ao + Pass 4 advisory)",
+          "properties": {
+            "yagni_ladder": { "type": "boolean", "description": "Richiede code_quality.enabled: true" }
+          }
+        },
+        "lint": {
+          "type": "object",
+          "properties": {
+            "severity": {
+              "type": "string",
+              "enum": ["warning", "info"],
+              "description": "Severity Check 4ao (forzato a info su code_path: '.')"
+            }
+          }
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "exclude_patterns": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Glob esclusi da /ponytail-audit"
+            }
+          }
+        }
+      }
+    },
+
+    "grafo_conoscenza": {
+      "type": "object",
+      "description": "Grafo della conoscenza (EP-106, opt-in): classificazione degli archi fra wiki, kanban e raw (tools/graph/build_graph.py). Il comando esplicito gira anche a flag spento; il flag governa le superfici che lo consumano.",
+      "default": {},
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "Default false; acceso solo per decisione del maintainer" }
+      }
+    },
+
+    "engineering_practices": {
+      "type": "object",
+      "description": "Pratiche di ingegneria (EP-077, opt-in R.P3): skill pocock-* adattate da mattpocock/skills @49dd158. A flag spento nessun aggancio si attiva.",
+      "default": {},
+      "properties": {
+        "enabled":        { "type": "boolean", "description": "Master switch (default false)" },
+        "kanban_path":    { "type": "string", "description": "Radice dei TSK misurati da tools/pocock/kpi_pilota.py" },
+        "analytics_path": { "type": "string", "description": "Cartella dei registri (controlli.yaml, invenzioni.yaml, bilancio-n1.yaml)" }
+      }
+    },
+
+    "ui_craft": {
+      "type": "object",
+      "description": "Mestiere della UI (EP-090, opt-in R.P3): skill kowalski-* adattate da emilkowalski/skills @715c180. A flag spento nessun aggancio si attiva.",
+      "default": {},
+      "properties": {
+        "enabled":         { "type": "boolean", "description": "Master switch (default false)" },
+        "worst_case_data": { "type": "boolean", "description": "Dati del caso peggiore: skill kowalski-worst-case-data, /worst-case, fase opzionale del functional oracle" },
+        "motion_review":   { "type": "boolean", "description": "Passata 7 advisory del code review sui diff con motion" }
       }
     },
 
@@ -515,6 +648,24 @@
             "show_cache_savings":    { "type": "boolean" },
             "auto_call_on_wave_close":{ "type": "boolean" },
             "pricing_fallback":      { "type": "string" }
+          }
+        },
+        "cost_alert": {
+          "type": "object",
+          "description": "Cost Alert — controllo dei costi in token dell'operatore contro analytics/alert-rules.yaml",
+          "properties": {
+            "enabled":    { "type": "boolean" },
+            "agent":      { "type": "boolean" },
+            "rules_file": { "type": "string" },
+            "alerts_dir": { "type": "string" }
+          }
+        },
+        "reconcile": {
+          "type": "object",
+          "description": "Riconciliazione dello store con i transcript dell'operatore (cost_alert.py reconcile)",
+          "properties": {
+            "underestimate_threshold": { "type": "number", "minimum": 0, "maximum": 1, "description": "Quota di sottostima dello store oltre la quale l'etichetta e' 'sottostima' (default 0.05, da confermare dopo due settimane di misura)" },
+            "worktree_aliases":        { "type": "array", "items": { "type": "string" }, "description": "Espressioni regolari sui nomi delle cartelle dei transcript da attribuire alla factory (default vuoto)" }
           }
         },
         "sprint_progress": {
@@ -848,6 +999,7 @@
         "output_path":      { "type": "string" },
         "oracle_handoff":   { "type": "boolean" },
         "scheduler_domain": { "type": "string" },
+        "variants":         { "type": "integer", "minimum": 1, "maximum": 5, "default": 1, "description": "EP-090: numero di varianti divergenti (1 = comportamento invariato)" },
         "backends": {
           "type": "object",
           "properties": {
@@ -936,6 +1088,13 @@
             "cost_warn_usd":        { "type": "number", "minimum": 0 },
             "output_report":        { "type": "boolean" },
             "output_report_path":   { "type": "string" }
+          }
+        },
+        "log_append_guard": {
+          "type": "object",
+          "description": "Guardia append-only di wiki/log.md (EP-077). Il check di lint 4bb e' sempre attivo e advisory; qui solo l'hook di pre-commit, opt-in.",
+          "properties": {
+            "hook": { "type": "boolean", "default": false, "description": "true: tools/vcs/install_factory_hooks.py installa il pre-commit che blocca il commit se wiki/log.md perde righe senza archivio" }
           }
         }
       }
@@ -1078,6 +1237,8 @@
       "description": "Hybrid Wiki Search Layer — vector+FTS+RRF on wiki/ via LanceDB (v2.29, EP-042, PATTERN §31)",
       "properties": {
         "enabled":            { "type": "boolean", "description": "Master switch EP-042 — opt-in (R.WS2)" },
+        "backend":            { "type": "string", "enum": ["auto", "fts5", "hybrid"], "description": "auto = hybrid se lancedb e sentence-transformers sono importabili, altrimenti fts5 (SQLite FTS5, solo stdlib)" },
+        "fts_db":             { "type": "string", "description": "Indice SQLite del backend fts5 (default .wiki-search/fts.sqlite)" },
         "embedding_provider": { "type": "string", "enum": ["local", "voyage-api", "openai-api"] },
         "embedding_model":    { "type": "string" },
         "embedding_dim":      { "type": "integer", "minimum": 1 },
@@ -1128,6 +1289,671 @@
       }
     },
 
+    "mcp_server": {
+      "type": "object",
+      "description": "Factory-as-MCP-Server opt-in (EP-058, v2.39). R.MCP1: nessun tool scrive su factory state. Con enabled:false la factory è identica a v2.38.",
+      "default": {},
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Abilita il server MCP. R.P3 opt-in — false di default."
+        },
+        "server_script": {
+          "type": "string",
+          "default": "adapters/mcp/server.py",
+          "description": "Path relativo al root factory dello script server MCP."
+        },
+        "transport": {
+          "type": "string",
+          "enum": ["stdio"],
+          "default": "stdio",
+          "description": "Transport MCP. stdio = start-per-session avviato dal client."
+        },
+        "resources": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Resource set esposto. Valori: wiki, kanban, config."
+        },
+        "tools": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Tool set esposto. Valori: query_wiki, get_task, lint_status."
+        },
+        "mcp_spec_version": {
+          "type": "string",
+          "deprecated": true,
+          "description": "Deprecata, nessun lettore: la versione di protocollo la negozia l'SDK e le versioni supportate sono in adapters/mcp/manifest.yaml (mcp_protocol_versions). Vedi ADR-MCP-005. Il valore e' la versione piu' recente supportata dall'SDK al momento del bump."
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "refactor_agent_skills": {
+      "type": "object",
+      "description": "Refactor Skill Layer / Fleet Health (EP-060, v2.41, opt-in). R.FH1: enabled:false default. R.FH2: lint check WARNING-only. R.FH3: fail-open se script mancanti.",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "string", "description": "Ciclo di vita della capability (active, dormant, exempt...), come negli altri blocchi" },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in totale. false (default) = factory identica a v2.40. R.FH1."
+        },
+        "default_target": {
+          "type": "string",
+          "default": ".",
+          "description": "Target di default per /refactor senza argomenti."
+        },
+        "snapshot_dir": {
+          "type": "string",
+          "default": ".fleet-health/workspace",
+          "description": "Directory gitignored per snapshot baseline pre-refactor (V-6)."
+        },
+        "reports_dir": {
+          "type": "string",
+          "default": ".fleet-health/reports",
+          "description": "Directory gitignored per output gate + benchmark."
+        },
+        "thresholds": {
+          "type": "object",
+          "description": "Soglie righe corpo per verdetto refactor.",
+          "properties": {
+            "error":       { "type": "integer", "minimum": 1, "description": ">N righe = REFACTOR raccomandato" },
+            "warning":     { "type": "integer", "minimum": 1, "description": "N..error righe = VALUTARE" },
+            "body_target": { "type": "integer", "minimum": 1, "description": "Target righe corpo post-refactor" },
+            "leaf_min":    { "type": "integer", "minimum": 1, "description": "Sotto = micro-foglia anti-pattern" },
+            "leaf_max":    { "type": "integer", "minimum": 1, "description": "Sopra = foglia da rifattorizzare" }
+          },
+          "additionalProperties": false
+        },
+        "sampling": {
+          "type": "object",
+          "description": "Parametri campionamento Fase 4.",
+          "properties": {
+            "fan_in_floor": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Floor min(fan_in, N) call-site distinte per Fase 4. PA-5 default."
+            }
+          },
+          "additionalProperties": false
+        },
+        "injection_globs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Override manuale glob agenti Pattern B; vuoto = auto-detect via mappa_riferimenti.py."
+        }
+      }
+    },
+
+    "updated": {
+      "type": "string",
+      "description": "Metadata: last update date of factory.config.yaml (YYYY-MM-DD, non-normative)"
+    },
+
+    "ai_policy_check": {
+      "type": "object",
+      "description": "AI Attribution Policy — Layer-2 detective scan (v2.44-candidate, EP-068, opt-in). Guardia di scope: il repo della factory non e' mai scansionato.",
+      "properties": {
+        "enabled":  { "type": "boolean", "default": false, "description": "Master switch (default false). Comandi espliciti funzionano anche a flag spento." },
+        "status":   { "type": "string", "description": "Lifecycle marker (dormant | active)" },
+        "triggers": {
+          "type": "object",
+          "properties": {
+            "on_explicit":           { "type": "boolean" },
+            "on_session_close":      { "type": "boolean" },
+            "on_tsk_closed_count":   { "type": "integer", "minimum": 0, "description": "0 = disabilitato" }
+          }
+        },
+        "scope": {
+          "type": "array",
+          "description": "Path dei code_path da scansionare. Vuoto = nulla da scansionare (exit 0, non errore).",
+          "items": {
+            "type": "object",
+            "properties": { "path": { "type": "string" } }
+          }
+        }
+      }
+    },
+
+    "repo_align": {
+      "type": "object",
+      "description": "Repo Align — verifica allineamento locale/remote su tutti i vcs.mode (v2.44-candidate, EP-068, opt-in). Zero mutazione: solo git ls-remote.",
+      "properties": {
+        "enabled":              { "type": "boolean", "default": false },
+        "status":               { "type": "string" },
+        "triggers": {
+          "type": "object",
+          "properties": {
+            "on_explicit":           { "type": "boolean" },
+            "on_session_close":      { "type": "boolean" },
+            "on_tsk_closed_count":   { "type": "integer", "minimum": 0 }
+          }
+        },
+        "auth_domains":   {
+          "type": "array",
+          "description": "Repo -> credenziale. Lookup per name o path (forma documentata: path + token_env_var)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name":          { "type": "string" },
+              "path":          { "type": "string" },
+              "remote":        { "type": "string" },
+              "branch":        { "type": "string", "description": "Branch primario che il gitlink segue, non il feature branch" },
+              "token_env":     { "type": "string" },
+              "token_env_var": { "type": "string", "description": "Sinonimo di token_env" },
+              "auth_type":     { "type": "string" }
+            },
+            "anyOf": [ { "required": ["name"] }, { "required": ["path"] } ]
+          }
+        },
+        "env_file":       { "type": "string", "description": "File KEY=VALUE (letto, mai eseguito) per i token assenti dall'ambiente" },
+        "persist_yaml":   { "type": "boolean" },
+        "log_to_wiki":    { "type": "boolean" }
+      }
+    },
+
+    "kanban_coordination": {
+      "type": "object",
+      "description": "Kanban Multi-User Coordination — visibilita' bidirezionale al ciclo di push (v2.43-candidate, EP-064, opt-in). Non impedisce la doppia presa.",
+      "properties": {
+        "enabled":                { "type": "boolean", "default": false },
+        "oracle_window_days":     { "type": "integer", "minimum": 1, "description": "Finestra in giorni per l'oracolo di collisione" },
+        "stale_assignment_days":  { "type": "integer", "minimum": 1, "description": "Soglia assegnazione ferma (assignee: advisory)" }
+      }
+    },
+
+    "visual_channel": {
+      "type": "object",
+      "description": "Visual Channel / Plancia — canale visivo factory (v2.45+, EP-067, opt-in). Non e' uno scrittore; non arbitra la concorrenza.",
+      "properties": {
+        "enabled":                    { "type": "boolean", "default": false },
+        "host":                       { "type": "string", "description": "Solo loopback (127.0.0.1). Esporre su 0.0.0.0 e' una scelta esplicita." },
+        "port":                       { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "runtime_timeout_seconds":    { "type": "integer", "minimum": 1 },
+        "stale_after_seconds":        { "type": "integer", "minimum": 1 },
+        "coordinamento": {
+          "type": "object",
+          "description": "Riquadro «Avanzamento delle attivita'»: report PM di EP-070 nella plancia. Richiede pm_report.enabled: true.",
+          "properties": {
+            "config": { "type": "string", "description": "Config operatore relativa alla root. Assente = analytics/coordinamento/config-<git user.name>.json." },
+            "fonte":  { "type": "string", "enum": ["worktree", "commit"], "default": "worktree", "description": "worktree vede anche gli status: non committati; commit misura solo HEAD." }
+          }
+        }
+      }
+    },
+
+    "version_coherence": {
+      "type": "object",
+      "description": "Version coherence profile — disambigua i siti di dichiarazione per check-version-coherence.py (v2.44-candidate, EP-068).",
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": ["framework", "derived"],
+          "description": "framework = meta-repo padre; derived = factory derivata. Chiave da non propagare alle derivate."
+        }
+      }
+    },
+
+    "session_analysis": {
+      "type": "object",
+      "description": "Session Agentic Analyser — analisi critica post-hoc out-of-band (v2.43-candidate, EP-061, opt-in). SUNSET-CANDIDATE v2.44.",
+      "properties": {
+        "enabled":              { "type": "boolean", "default": false, "description": "opt-in, default off (R-SAA-5)" },
+        "depth_default":        { "type": "string", "enum": ["quick", "full"] },
+        "auto_on_session_end":  { "type": "boolean" },
+        "read_transcript":      { "type": "boolean" },
+        "subagents_path":       { "type": "string" },
+        "schema_version_guard": { "type": "boolean", "description": "R-SAA-9 obbligatorio, non disabilitabile" },
+        "anonymize_rules":      { "type": "array", "items": { "type": "string" } },
+        "max_token_budget":     { "type": "integer", "minimum": 1 },
+        "advisory_model":       { "type": "string", "description": "modello dell'advisory LLM (depth full); vuoto = models.routing.tier_fast del registro modelli" },
+        "kill_criterion_ref":   { "type": "string" }
+      }
+    },
+
+    "wiki_sweep": {
+      "type": "object",
+      "description": "Wiki Sweep — pass di qualita' semantica wiki (EP-056, opt-in). Risolve claim non supportati, wikilink dangling, deriva terminologica.",
+      "properties": {
+        "enabled":          { "type": "boolean", "default": false },
+        "max_iterations":   { "type": "integer", "minimum": 1 },
+        "confidence_min":   { "type": "number", "minimum": 0, "maximum": 1 },
+        "categories":       { "type": "array", "items": { "type": "string" } },
+        "use_purpose_md":   { "type": "boolean" }
+      }
+    },
+
+    "documentation": {
+      "type": "object",
+      "description": "Documentazione generata dalla wiki (EP-075, opt-in, default off): sito tecnico, documentazione funzionale, digest settimanale",
+      "properties": {
+        "enabled":    { "type": "boolean", "default": false },
+        "status":     { "type": "string" },
+        "redaction":  { "type": "object", "properties": { "enabled": { "type": "boolean", "default": true } } },
+        "tech_site": {
+          "type": "object",
+          "properties": {
+            "output_dir":       { "type": "string" },
+            "include_sections": { "type": "array", "items": { "type": "string" } },
+            "exclude_sections": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "functional_docs": {
+          "type": "object",
+          "properties": {
+            "output_dir": { "type": "string" },
+            "services": {
+              "type": "object",
+              "description": "Catalogo servizio -> pagine wiki sorgente; vuoto = si usano i file di wiki/user-flows/",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "title":   { "type": "string" },
+                  "sources": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "weekly_digest": {
+          "type": "object",
+          "properties": {
+            "output_dir": { "type": "string" },
+            "release_kinds": {
+              "type": "array",
+              "description": "Etichette dei rilasci del registro: il primo prefix che combacia (minuscolo) vince; nessuna corrispondenza = altro",
+              "items": {
+                "type": "object",
+                "required": ["prefix", "label"],
+                "properties": { "prefix": { "type": "string" }, "label": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "code_intelligence": {
+      "type": "object",
+      "description": "Code Intelligence Stack — tre layer local-first per navigazione codice (v2.37, EP-054, opt-in). Zero dipendenze SaaS.",
+      "properties": {
+        "enabled":  { "type": "boolean", "default": false },
+        "l1_ctags": {
+          "type": "object",
+          "description": "L1 Symbol Resolver via universal-ctags",
+          "properties": {
+            "enabled":       { "type": "boolean" },
+            "languages":     { "type": "array", "items": { "type": "string" } },
+            "side_channel":  { "type": "string" },
+            "extra_flags":   { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "l2_semantic": {
+          "type": "object",
+          "description": "L2 Semantic Search via tree-sitter + embedding + LanceDB",
+          "properties": {
+            "enabled":           { "type": "boolean" },
+            "embedding_model":   { "type": "string" },
+            "chunk_max_lines":   { "type": "integer", "minimum": 1 },
+            "lancedb_path":      { "type": "string" },
+            "exclude_patterns":  { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "l3_impact": {
+          "type": "object",
+          "description": "L3 Impact Graph via graphify (EP-052)",
+          "properties": {
+            "enabled":                { "type": "boolean" },
+            "auto_run_on_dev":        { "type": "boolean" },
+            "min_symbol_confidence":  { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+
+    "vcs_tooling": {
+      "type": "object",
+      "description": "VCS Tooling — submodule doctor e hook (EP-069, v2.44-candidate, opt-in). Default: tutti spenti. Funziona solo su factory con submodule in code_paths[].",
+      "properties": {
+        "default_target": { "type": "string", "description": "Submodule usato da sm_checkout, sm_update e sm_commit --coordinated quando manca --target e i candidati sono piu' d'uno (EP-072)" },
+        "submodule_scope": { "type": "string", "enum": ["code_paths", "gitmodules"], "default": "code_paths", "description": "Submodule su cui lavorano sm_status/sm_doctor/sm_update/sm_checkout senza --target: i dichiarati in code_paths[] (default) o tutti quelli di .gitmodules (EP-072)" },
+        "submodule_doctor": {
+          "type": "object",
+          "properties": {
+            "enabled":           { "type": "boolean", "default": false, "description": "Installa hook post-merge/post-checkout" },
+            "auto_align":        { "type": "boolean" },
+            "quiet_on_hook":     { "type": "boolean" }
+          }
+        },
+        "submodule_hooks": {
+          "type": "object",
+          "properties": {
+            "enabled":           { "type": "boolean", "default": false, "description": "Hook pre-commit/commit-msg nei submodule; solo se suppress_ai_traces: true" },
+            "force_reinstall":   { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "artifact_release": {
+      "type": "object",
+      "description": "Artifact Release — master switch del release engine (EP-069 US-312, v2.44-candidate, opt-in). Gated su release_targets[] non vuoto.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "Master switch. A flag spento la factory e' identica a v2.43." }
+      }
+    },
+
+    "release_targets": {
+      "type": "array",
+      "description": "Lista target rilasciabili (EP-069 US-312). Vuota di default. Profili: container-gitops | package-registry | manifest-edit.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name":           { "type": "string" },
+          "code_path":      { "type": "string" },
+          "profile":        { "type": "string", "enum": ["container-gitops", "package-registry", "manifest-edit"] },
+          "ci_provider":    { "type": "string", "enum": ["github", "gitlab", "ado", "none"] },
+          "pipeline_ref":   { "type": "string" },
+          "registry":       { "type": "string" },
+          "manifest_path":  { "type": "string" },
+          "image_tag_field":{ "type": "string" },
+          "environments":   { "type": "array", "items": { "type": "string" } },
+          "credential_check": {
+            "type": "object",
+            "description": "Verifica permessi credenziale (Fase 1c, US-326). Default: enabled=true. Impostare enabled=false solo per opt-out esplicito (es. provider pubblico senza autenticazione).",
+            "properties": {
+              "enabled": { "type": "boolean", "default": true, "description": "false = skip Fase 1c (opt-out esplicito, richiede motivazione nel gate R.14)" }
+            }
+          }
+        },
+        "required": ["name", "profile"]
+      }
+    },
+
+    "session_close": {
+      "type": "object",
+      "description": "Session Close — chiusura di sessione e agente session-sync (EP-069 US-313, v2.44-candidate, opt-in). Claim advisory.",
+      "properties": {
+        "enabled":          { "type": "boolean", "default": false, "description": "Master switch. false = /session-close risponde con fallback esplicito." },
+        "status":           { "type": "string", "enum": ["inactive", "active"] },
+        "output_dir":       { "type": "string" },
+        "wiki_output_dir":  { "type": "string" },
+        "manifest_path":    { "type": "string" },
+        "naming_pattern":   { "type": "string", "description": "Pattern nome file. Mai ':' (vincolo Windows portabile)." },
+        "sources": {
+          "type": "object",
+          "properties": {
+            "git_log":   { "type": "boolean" },
+            "wiki_log":  { "type": "boolean" },
+            "wiki_gaps": { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "kanban_namespaces": {
+      "type": "object",
+      "description": "Namespace Kanban — registro opt-in dei namespace ID (EP-069 US-314, v2.44-candidate). A flag spento next-id.py e' invariato.",
+      "properties": {
+        "enabled":  { "type": "boolean", "default": false },
+        "registry": { "type": "string", "description": "Path relativo alla root del repo del registro YAML" }
+      }
+    },
+
+    "session_start": {
+      "type": "object",
+      "description": "Session Start — apertura di sessione con claim advisory (EP-069 US-316, v2.44-candidate, opt-in). Hook SessionStart non installato di default.",
+      "properties": {
+        "enabled":                      { "type": "boolean", "default": false, "description": "Master switch. false = /session-start inerte." },
+        "init_check_on_start":          { "type": "boolean" },
+        "vcs_soft_warning_threshold":   {},
+        "auto_launch": {
+          "type": "object",
+          "properties": {
+            "enabled":                   { "type": "boolean", "default": false },
+            "idempotency_ttl_minutes":   { "type": "integer", "minimum": 1 },
+            "log_writes":                { "type": "boolean" },
+            "mode_default":              { "type": "string", "enum": ["auto", "quick"] }
+          }
+        }
+      }
+    },
+
+    "code_migration": {
+      "type": "object",
+      "description": "Code Migration Verifier — oracolo non attuatore fra due repo (EP-069 US-317, v2.44-candidate, opt-in). reject/divergent/ambiguous sono gate umani.",
+      "properties": {
+        "enabled":              { "type": "boolean", "default": false, "description": "Governa il dispatch automatico. /migration-verify funziona comunque (esplicito = voluto)." },
+        "artifacts_home":       { "type": "string", "description": "Path relativo alla root factory per gli artefatti di migrazione." },
+        "verdict_reject_gate":  { "type": "string", "enum": ["human", "auto"], "description": "reject/divergent/ambiguous → gate umano JSON" },
+        "default_plugin":       { "type": "string", "description": "js-ts | svelte | composizione 'svelte,js-ts' | path a un plugin .mjs" },
+        "join_by":              { "type": "string", "enum": ["path", "name"] },
+        "library_package":      {},
+        "parity_threshold":     { "type": "number", "minimum": 0, "maximum": 1 },
+        "debt_registry":        {}
+      }
+    },
+
+    "pm_report": {
+      "type": "object",
+      "description": "Report PM deterministico dal kanban (EP-070, opt-in). A enabled false run.py e proponi_kanban.py si fermano con STOP esplicito, exit 0.",
+      "properties": {
+        "enabled": {"type": "boolean", "default": false},
+        "da_assegnare": {
+          "type": "object",
+          "description": "Soglie di permanenza dei TSK senza owner, in giorni lavorativi da prima_vista.",
+          "properties": {
+            "stale_alert_days": {"type": "integer", "minimum": 1, "default": 7},
+            "escalation_days": {"type": "integer", "minimum": 1, "default": 14}
+          }
+        }
+      }
+    },
+    "kanban_dates": {
+      "type": "object",
+      "description": "Date di lavoro dei TSK (EP-079, Check 4be ERROR): dalla data required_from, il passaggio a in-progress richiede started_at e quello a done richiede started_at e closed_at. A chiave assente il check non segnala nulla.",
+      "properties": {
+        "required_from": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Data di adozione AAAA-MM-GG: conta la data del commit del cambio di stato."}
+      }
+    },
+    "ingest_agent_tools": {
+      "type": ["object", "null"],
+      "description": "Agenti che leggono contenuto non fidato con Bash nei tools (Check 4bk, WARNING). Il gruppo e' dato dalle capability raw-sync o *-extraction piu' `agenti`; le eccezioni hanno motivo e scadenza. Dalla data required_from il finding e' ERROR.",
+      "properties": {
+        "agenti": {"type": "array", "items": {"type": "string"}, "description": "Agenti del gruppo oltre a quelli ricavati dalle capability."},
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["agente", "motivo", "scade"],
+            "properties": {
+              "agente": {"type": "string"},
+              "motivo": {"type": "string"},
+              "scade": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+            }
+          }
+        },
+        "required_from": {"type": ["string", "null"], "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "description": "Data AAAA-MM-GG da cui il Check 4bk e' ERROR; assente, null o vuota = solo WARNING."}
+      }
+    },
+    "settings_paths_check": {
+      "type": "object",
+      "description": "Path assoluti o fuori repo in .claude/settings.json (Check 4bl, WARNING). Dalla data required_from il finding diventa ERROR; a chiave assente resta WARNING. Non legge settings.local.json.",
+      "properties": {
+        "required_from": {"type": ["string", "null"], "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "description": "Data AAAA-MM-GG da cui il Check 4bl e' ERROR; assente, null o vuota = solo WARNING."}
+      }
+    },
+    "design_traceability": {
+      "type": "object",
+      "description": "Tracciabilita' decisione -> requisito -> task (EP-097, Check 4bi, WARNING, solo forma): satisfies sugli ADR, decision_refs sui TSK, AC citati nella tabella ## Chiusura dei TSK done. Vale per gli artefatti creati da required_from; no-op senza report W1 valido e con required_from non successivo alla sua data; sospeso oltre soglia_spegnimento.",
+      "properties": {
+        "enabled": {"type": "boolean", "default": false},
+        "required_from": {"type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "default": "", "description": "Data di adozione AAAA-MM-GG, successiva alla date del report W1; vuota = check spento."},
+        "report_w1": {"type": "string", "default": "wiki/lint/*-w1-design.md", "description": "Glob del report di tools/analytics/design_w1_misure.py (frontmatter date, n, ok_chat_rate)."},
+        "soglia_spegnimento": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.10, "description": "Quota di finding sugli artefatti nel perimetro oltre cui il check si sospende e lo dichiara."},
+        "premortem_pre_tpm": {"type": "boolean", "default": false, "description": "Con true il lead-architect esegue premortem-protocol sull'ADR prima del passaggio al TPM e registra `premortem:` nel frontmatter; il Check 4bi segnala gli ADR accepted senza."}
+      }
+    },
+    "ste_lite": {
+      "type": "object",
+      "description": "STE-lite (EP-076, opt-in): regole strutturali di ASD-STE100 sugli output rivolti alle persone. Verdetto di tools/lint/ste_lite.py; a enabled false --targets esce con 0, l'invocazione esplicita su file funziona.",
+      "properties": {
+        "enabled": {"type": "boolean", "default": false},
+        "targets": {"type": "array", "items": {"type": "string"}, "default": [], "description": "Glob relativi alla radice, controllati con --targets."},
+        "limits": {
+          "type": "object",
+          "properties": {
+            "procedural_words": {"type": "integer", "minimum": 1, "default": 20},
+            "descriptive_words": {"type": "integer", "minimum": 1, "default": 25},
+            "paragraph_sentences": {"type": "integer", "minimum": 1, "default": 6}
+          }
+        },
+        "glossary": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}, "default": {}, "description": "Termine preferito -> sinonimi vietati (un termine, un significato)."},
+        "max_fact_loss": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.1, "description": "Perdita massima di fatti accettata da tools/lint/fact_loss.py."}
+      }
+    },
+    "repo_handover": {
+      "type": "object",
+      "description": "Repo Handover — export a SHA senza history, push mai automatico (EP-069 US-318, v2.44-candidate, opt-in).",
+      "properties": {
+        "enabled":      { "type": "boolean", "default": false, "description": "false = /repo-handover risponde con fallback esplicito." },
+        "local_gates":  { "type": "array", "items": { "type": "string" }, "description": "Comandi gate locali eseguiti pre-push. Vuoto = nessun gate." }
+      }
+    },
+
+    "environment": {
+      "type": "object",
+      "description": "Blocco di configurazione per /init-check (EP-069 US-315). Assente = solo controlli base. Sonde di rete solo con --probes.",
+      "properties": {
+        "binaries": {
+          "type": "array",
+          "description": "Binari richiesti dall'ambiente.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name":          { "type": "string" },
+              "any_of":        { "type": "array", "description": "Alternativi: basta uno (es. nvm, fnm). Una sola riga di esito",
+                                 "items": { "oneOf": [ { "type": "string" },
+                                                       { "type": "object", "properties": { "name": { "type": "string" }, "paths": { "type": "array", "items": { "type": "string" } } }, "required": ["name"] } ] } },
+              "paths":         { "type": "array", "items": { "type": "string" }, "description": "File che, se esiste, vale come trovato (strumenti che sono funzioni di shell, es. $NVM_DIR/nvm.sh)" },
+              "min_version":   { "type": "string" },
+              "version_cmd":   { "type": "string" },
+              "required":      { "type": "boolean" }
+            },
+            "anyOf": [ { "required": ["name"] }, { "required": ["any_of"] } ]
+          }
+        },
+        "env_files": {
+          "type": "array",
+          "description": "File .env la cui esistenza viene verificata (mai il contenuto).",
+          "items": { "type": "string" }
+        },
+        "variables": {
+          "type": "object",
+          "description": "Variabili d'ambiente — solo presenza, mai il valore (invariante privacy).",
+          "properties": {
+            "required": { "type": "array", "items": { "oneOf": [ { "type": "string" }, { "type": "object", "properties": { "name": { "type": "string" }, "tied_to_capability": { "type": "string" } }, "required": ["name"] } ] } },
+            "optional": { "type": "array", "items": { "oneOf": [ { "type": "string" }, { "type": "object", "properties": { "name": { "type": "string" }, "tied_to_capability": { "type": "string" } }, "required": ["name"] } ] } },
+            "source_file": { "type": "string", "description": "File KEY=VALUE in cui cercare le chiavi (letto, mai eseguito, mai il valore); assente = ambiente del processo" }
+          }
+        },
+        "node_version_file": { "type": "string", "description": "es. .nvmrc — WARN se presente ma node non matcha" },
+        "probes": {
+          "type": "array",
+          "description": "Probe di rete/processo — eseguiti SOLO con --probes (nessun traffico implicito).",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name":       { "type": "string" },
+              "kind":       { "type": "string", "enum": ["http", "tcp", "cmd"] },
+              "target":     { "type": "string" },
+              "timeout_s":  { "type": "number", "minimum": 0 },
+              "required":   { "type": "boolean" }
+            },
+            "required": ["name", "kind", "target"]
+          }
+        }
+      }
+    },
+
+    "log_access": {
+      "type": "object",
+      "description": "Lettura dei log OpenSearch in sola lettura (EP-086, /log, log-operator). Opt-in.",
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "db_access": {
+      "type": "object",
+      "description": "Accesso PostgreSQL con catalogo DDL e mappa funzionalita'-tabella (EP-087, /db, db-operator). Opt-in; scrittura spenta (write.enabled).",
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "object_storage_access": {
+      "type": "object",
+      "description": "Accesso agli oggetti dei bucket S3-compatibili (EP-105, /storage con alias /minio, storage-operator). Opt-in; scrittura spenta (write.enabled).",
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "cypress_pipeline": {
+      "type": "object",
+      "description": "Pipeline di generazione dei test Cypress (EP-088, /cypress-gen). Opt-in; repos[] registro dei repo di test.",
+      "properties": { "enabled": { "type": "boolean" }, "repos": { "type": "array" } }
+    },
+    "promemoria_operatori": {
+      "type": "object",
+      "description": "Promemoria fra operatori su un ramo condiviso (EP-089, /promemoria). Opt-in; ogni push passa da un gate di conferma.",
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "secrets_guard": {
+      "type": "object",
+      "description": "Guardia dei segreti (gitleaks come oracolo). Previene nel percorso cooperativo, rileva negli altri: --no-verify e core.hooksPath la aggirano. Senza gitleaks l'esito e' NON_VERIFICABILE.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "true: il hook pre-commit controlla i file staged con tools/security/secrets_guard.py" },
+        "required_from": { "type": ["string", "null"], "default": null, "description": "Data AAAA-MM-GG da cui un finding e' ERROR e blocca il commit; prima o se null e' WARN" },
+        "deroghe": { "type": "string", "default": "security/secrets-guard-deroghe.json", "description": "File JSON dei record di deroga per NON_VERIFICABILE (motivo, scadenza, approvato_da, riferimento_gate), letto dal merge-base con ref_protetto (EP-108 US-423)" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base con HEAD decide quali deroghe valgono: una deroga solo sul branch non vale" }
+      }
+    },
+
+    "security_scan": {
+      "type": "object",
+      "description": "Oracoli di analisi statica (EP-109 US-427): sast_guard.py (semgrep) e iac_guard.py (trivy config). Ruleset e config della factory letti al merge-base con ref_protetto; null = NON_VERIFICABILE. /security-scan li esegue insieme (EP-109 US-429).",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "Opt-in di /security-scan (tools/security/security_scan.py), letto dall'ancora origin/main; a false il runner risponde con un messaggio esplicito ed esce 3 senza eseguire oracoli" },
+        "semgrep_ruleset": { "type": ["string", "null"], "default": null, "description": "File di regole semgrep nel repo della factory, passato con --config" },
+        "trivy_config": { "type": ["string", "null"], "default": null, "description": "trivy.yaml nel repo della factory, passato con --config" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base decide ruleset (factory) e albero PRIMA (code_path)" },
+        "osv_db_dir": { "type": ["string", "null"], "default": null, "description": "DB offline di osv-scanner (OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY), assoluto o relativo alla factory; identita' = sha256 di ogni <ecosistema>/all.zip" },
+        "trivy_cache_dir": { "type": ["string", "null"], "default": null, "description": "--cache-dir di trivy; identita' = sha256 di db/trivy.db + UpdatedAt di db/metadata.json" },
+        "sca_baseline": { "type": "string", "default": "security/sca-baseline.json", "description": "Lista di record del debito accettato {id, accettato_da, riferimento_gate, accettato_il, scadenza (max 90 giorni), purl?, motivo?}, letta dal merge-base con l'ancora; assente = NON_VERIFICABILE, record scaduto o non valido = assente" },
+        "fix_max_iterations": { "type": "integer", "minimum": 1, "default": 3, "description": "Giri del fix di sicurezza con gate (security-fix-protocol.md, tools/security/fix_gate.py); a fine budget loop_exhausted e gate umano" },
+        "sca_required_from": { "type": ["string", "null"], "default": null, "description": "AAAA-MM-GG da cui un FAIL dell'oracolo SCA blocca (exit 1); prima WARN, segnalato ma non bloccante" }
+      }
+    },
+
+    "suppression_check": {
+      "type": "object",
+      "description": "Diff-check sulle soppressioni degli scanner (tools/security/suppression_check.py, EP-109 US-428 AC3): ogni soppressione aggiunta fra il merge-base con ref_protetto e HEAD e' FAIL, salvo record di accettazione al merge-base.",
+      "properties": {
+        "accettazioni": { "type": "string", "default": "security/suppression-accettazioni.json", "description": "Lista JSON di record {path, tipo, testo, motivo, scadenza, accettato_da, riferimento_gate}, letta dal merge-base con ref_protetto, mai dal working tree" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base con HEAD delimita il diff e decide quali accettazioni valgono" }
+      }
+    },
+
+    "scanner_identity": {
+      "type": "object",
+      "description": "Identita' degli scanner di sicurezza (tools/security/scanner_identity.py, EP-109 US-424, decisione D7): percorso assoluto fissato piu' sha256 e versione. Con un pin presente il PATH non si consulta; senza pin valido l'esito e' NON_VERIFICABILE, mai IDENTIFICATO.",
+      "properties": {
+        "pins": { "type": "string", "default": "security/scanner-pins.json", "description": "File JSON {scanner: [{path, sha256, version, nota}]} letto dal merge-base con ref_protetto, mai dal working tree" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base con HEAD decide quali pin valgono: un pin cambiato solo sul branch non vale" }
+      }
+    },
+
+    "onboarding_day0": {
+      "type": "object",
+      "description": "Onboarding Day 0 per ruolo (EP-089, /onboarding v1.1). Opt-in; spento: /onboarding resta v1.0.",
+      "properties": { "enabled": { "type": "boolean" }, "roles": { "type": "object" }, "verify": { "type": "object" } }
+    },
     "notes": {
       "type": "string",
       "description": "Free-form notes on factory context (optional)"
@@ -1145,24 +1971,82 @@
               "ruleset": {
                 "properties": {
                   "evolve": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
                   }
-                }
+                },
+                "required": [
+                  "evolve"
+                ]
+              }
+            },
+            "required": [
+              "ruleset"
+            ]
+          }
+        },
+        "required": [
+          "code_quality"
+        ]
+      },
+      "then": {
+        "properties": {
+          "code_quality": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
+      "errorMessage": "code_quality.ruleset.evolve.enabled:true requires code_quality.enabled:true"
+    },
+    {
+      "description": "HARD DEP — Ponytail (EP-057): yagni_ladder pass requires CQRL master switch (Pass 4 vive dentro code-review-protocol)",
+      "if": {
+        "properties": {
+          "ponytail": {
+            "properties": {
+              "passes": {
+                "properties": {
+                  "yagni_ladder": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "yagni_ladder"
+                ]
+              }
+            },
+            "required": [
+              "passes"
+            ]
+          }
+        },
+        "required": [
+          "ponytail"
+        ]
+      },
       "then": {
         "properties": {
           "code_quality": {
-            "properties": { "enabled": { "const": true } }
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
           }
         }
       },
-      "errorMessage": "code_quality.ruleset.evolve.enabled:true requires code_quality.enabled:true"
+      "errorMessage": "ponytail.passes.yagni_ladder:true requires code_quality.enabled:true (Pass 4 advisory vive in code-review-protocol)"
     },
-
     {
       "description": "HARD DEP 2 — Analytics: dogfooding requires measurement (ADR-041 §A §F — fail-loud at boot)",
       "if": {
@@ -1170,18 +2054,35 @@
           "analytics": {
             "properties": {
               "dogfooding": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
               }
-            }
+            },
+            "required": [
+              "dogfooding"
+            ]
           }
-        }
+        },
+        "required": [
+          "analytics"
+        ]
       },
       "then": {
         "properties": {
           "analytics": {
             "properties": {
               "measurement": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                }
               }
             }
           }
@@ -1189,7 +2090,6 @@
       },
       "errorMessage": "analytics.dogfooding.enabled:true requires analytics.measurement.enabled:true (ADR-041 §A §F — fail-loud at boot)"
     },
-
     {
       "description": "HARD DEP 3 — Release Governance: battle_test_gate requires release_governance master switch",
       "if": {
@@ -1197,22 +2097,38 @@
           "release_governance": {
             "properties": {
               "battle_test_gate": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "battle_test_gate"
+            ]
+          }
+        },
+        "required": [
+          "release_governance"
+        ]
+      },
+      "then": {
+        "properties": {
+          "release_governance": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "release_governance": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "release_governance.battle_test_gate.enabled:true requires release_governance.enabled:true"
     },
-
     {
       "description": "HARD DEP 4 — Output Compression: decision_anchor requires compression.output master switch",
       "if": {
@@ -1222,7 +2138,38 @@
               "output": {
                 "properties": {
                   "decision_anchor": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "decision_anchor"
+                ]
+              }
+            },
+            "required": [
+              "output"
+            ]
+          }
+        },
+        "required": [
+          "compression"
+        ]
+      },
+      "then": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "output": {
+                "properties": {
+                  "enabled": {
+                    "const": true
                   }
                 }
               }
@@ -1230,20 +2177,8 @@
           }
         }
       },
-      "then": {
-        "properties": {
-          "compression": {
-            "properties": {
-              "output": {
-                "properties": { "enabled": { "const": true } }
-              }
-            }
-          }
-        }
-      },
       "errorMessage": "compression.output.decision_anchor.enabled:true requires compression.output.enabled:true"
     },
-
     {
       "description": "HARD DEP 5 — Output Compression: consistency_check requires compression.output master switch",
       "if": {
@@ -1253,7 +2188,38 @@
               "output": {
                 "properties": {
                   "consistency_check": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "consistency_check"
+                ]
+              }
+            },
+            "required": [
+              "output"
+            ]
+          }
+        },
+        "required": [
+          "compression"
+        ]
+      },
+      "then": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "output": {
+                "properties": {
+                  "enabled": {
+                    "const": true
                   }
                 }
               }
@@ -1261,20 +2227,8 @@
           }
         }
       },
-      "then": {
-        "properties": {
-          "compression": {
-            "properties": {
-              "output": {
-                "properties": { "enabled": { "const": true } }
-              }
-            }
-          }
-        }
-      },
       "errorMessage": "compression.output.consistency_check.enabled:true requires compression.output.enabled:true"
     },
-
     {
       "description": "HARD DEP 6 — Context Compression: mcp_server requires compression.context master switch",
       "if": {
@@ -1284,7 +2238,38 @@
               "context": {
                 "properties": {
                   "mcp_server": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "mcp_server"
+                ]
+              }
+            },
+            "required": [
+              "context"
+            ]
+          }
+        },
+        "required": [
+          "compression"
+        ]
+      },
+      "then": {
+        "properties": {
+          "compression": {
+            "properties": {
+              "context": {
+                "properties": {
+                  "enabled": {
+                    "const": true
                   }
                 }
               }
@@ -1292,20 +2277,8 @@
           }
         }
       },
-      "then": {
-        "properties": {
-          "compression": {
-            "properties": {
-              "context": {
-                "properties": { "enabled": { "const": true } }
-              }
-            }
-          }
-        }
-      },
       "errorMessage": "compression.context.mcp_server.enabled:true requires compression.context.enabled:true"
     },
-
     {
       "description": "HARD DEP 7 — Temporal: context_injection requires temporal master switch",
       "if": {
@@ -1313,22 +2286,38 @@
           "temporal": {
             "properties": {
               "context_injection": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "context_injection"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "temporal.context_injection.enabled:true requires temporal.enabled:true"
     },
-
     {
       "description": "HARD DEP 8 — Temporal: handoff_protocol requires temporal master switch",
       "if": {
@@ -1336,22 +2325,38 @@
           "temporal": {
             "properties": {
               "handoff_protocol": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "handoff_protocol"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "temporal.handoff_protocol.enabled:true requires temporal.enabled:true"
     },
-
     {
       "description": "HARD DEP 9 — Temporal: state_machine requires temporal master switch",
       "if": {
@@ -1359,22 +2364,38 @@
           "temporal": {
             "properties": {
               "state_machine": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "state_machine"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "temporal.state_machine.enabled:true requires temporal.enabled:true"
     },
-
     {
       "description": "HARD DEP 10 — Temporal: budget requires temporal master switch",
       "if": {
@@ -1382,22 +2403,38 @@
           "temporal": {
             "properties": {
               "budget": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "budget"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "temporal.budget.enabled:true requires temporal.enabled:true"
     },
-
     {
       "description": "HARD DEP 11 — Temporal: budget.wave requires temporal.budget master switch",
       "if": {
@@ -1407,7 +2444,38 @@
               "budget": {
                 "properties": {
                   "wave": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "wave"
+                ]
+              }
+            },
+            "required": [
+              "budget"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": {
+                  "enabled": {
+                    "const": true
                   }
                 }
               }
@@ -1415,20 +2483,8 @@
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": {
-              "budget": {
-                "properties": { "enabled": { "const": true } }
-              }
-            }
-          }
-        }
-      },
       "errorMessage": "temporal.budget.wave.enabled:true requires temporal.budget.enabled:true"
     },
-
     {
       "description": "HARD DEP 12 — Temporal: budget.tsk requires temporal.budget master switch",
       "if": {
@@ -1438,7 +2494,38 @@
               "budget": {
                 "properties": {
                   "tsk": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "tsk"
+                ]
+              }
+            },
+            "required": [
+              "budget"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": {
+                  "enabled": {
+                    "const": true
                   }
                 }
               }
@@ -1446,20 +2533,8 @@
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": {
-              "budget": {
-                "properties": { "enabled": { "const": true } }
-              }
-            }
-          }
-        }
-      },
       "errorMessage": "temporal.budget.tsk.enabled:true requires temporal.budget.enabled:true"
     },
-
     {
       "description": "HARD DEP 13 — Temporal: budget.sprint requires temporal.budget master switch",
       "if": {
@@ -1469,7 +2544,38 @@
               "budget": {
                 "properties": {
                   "sprint": {
-                    "properties": { "enabled": { "const": true } }
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "sprint"
+                ]
+              }
+            },
+            "required": [
+              "budget"
+            ]
+          }
+        },
+        "required": [
+          "temporal"
+        ]
+      },
+      "then": {
+        "properties": {
+          "temporal": {
+            "properties": {
+              "budget": {
+                "properties": {
+                  "enabled": {
+                    "const": true
                   }
                 }
               }
@@ -1477,39 +2583,40 @@
           }
         }
       },
-      "then": {
-        "properties": {
-          "temporal": {
-            "properties": {
-              "budget": {
-                "properties": { "enabled": { "const": true } }
-              }
-            }
-          }
-        }
-      },
       "errorMessage": "temporal.budget.sprint.enabled:true requires temporal.budget.enabled:true"
     },
-
     {
       "description": "HARD DEP 14 — Design Intelligence: requires ux_ui master switch (ADR-071 §B)",
       "if": {
         "properties": {
           "design_intelligence": {
-            "properties": { "enabled": { "const": true } }
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
           }
-        }
+        },
+        "required": [
+          "design_intelligence"
+        ]
       },
       "then": {
         "properties": {
           "ux_ui": {
-            "properties": { "enabled": { "const": true } }
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
           }
         }
       },
       "errorMessage": "design_intelligence.enabled:true requires ux_ui.enabled:true (ADR-071 §B)"
     },
-
     {
       "description": "HARD DEP 15 — Tavola Rotonda: critico requires tavola_rotonda master switch",
       "if": {
@@ -1517,22 +2624,38 @@
           "tavola_rotonda": {
             "properties": {
               "critico": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "critico"
+            ]
+          }
+        },
+        "required": [
+          "tavola_rotonda"
+        ]
+      },
+      "then": {
+        "properties": {
+          "tavola_rotonda": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "tavola_rotonda": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "tavola_rotonda.critico.enabled:true requires tavola_rotonda.enabled:true"
     },
-
     {
       "description": "HARD DEP 16 — Voice Channel: barge_in requires voice_channel master switch (and phase >= 3)",
       "if": {
@@ -1540,22 +2663,38 @@
           "voice_channel": {
             "properties": {
               "barge_in": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "barge_in"
+            ]
+          }
+        },
+        "required": [
+          "voice_channel"
+        ]
+      },
+      "then": {
+        "properties": {
+          "voice_channel": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "voice_channel": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "voice_channel.barge_in.enabled:true requires voice_channel.enabled:true (and phase >= 3)"
     },
-
     {
       "description": "HARD DEP 17 — Voice Channel: aec requires voice_channel master switch (and phase >= 4)",
       "if": {
@@ -1563,22 +2702,38 @@
           "voice_channel": {
             "properties": {
               "aec": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "aec"
+            ]
+          }
+        },
+        "required": [
+          "voice_channel"
+        ]
+      },
+      "then": {
+        "properties": {
+          "voice_channel": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "voice_channel": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "voice_channel.aec.enabled:true requires voice_channel.enabled:true (and phase >= 4)"
     },
-
     {
       "description": "HARD DEP 18 — Voice Channel: wake_word requires voice_channel master switch",
       "if": {
@@ -1586,54 +2741,97 @@
           "voice_channel": {
             "properties": {
               "wake_word": {
-                "properties": { "enabled": { "const": true } }
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "wake_word"
+            ]
+          }
+        },
+        "required": [
+          "voice_channel"
+        ]
+      },
+      "then": {
+        "properties": {
+          "voice_channel": {
+            "properties": {
+              "enabled": {
+                "const": true
               }
             }
           }
         }
       },
-      "then": {
-        "properties": {
-          "voice_channel": {
-            "properties": { "enabled": { "const": true } }
-          }
-        }
-      },
       "errorMessage": "voice_channel.wake_word.enabled:true requires voice_channel.enabled:true"
     },
-
     {
       "description": "HARD DEP 19 — Capability Formativa: wiki_search_integration requires capability_formativa master switch",
       "if": {
         "properties": {
           "capability_formativa": {
-            "properties": { "wiki_search_integration": { "const": true } }
+            "properties": {
+              "wiki_search_integration": {
+                "const": true
+              }
+            },
+            "required": [
+              "wiki_search_integration"
+            ]
           }
-        }
+        },
+        "required": [
+          "capability_formativa"
+        ]
       },
       "then": {
         "properties": {
           "capability_formativa": {
-            "properties": { "enabled": { "const": true } }
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
           }
         }
       },
       "errorMessage": "capability_formativa.wiki_search_integration:true requires capability_formativa.enabled:true"
     },
-
     {
       "description": "HARD DEP 20 — Capability Formativa: wiki_search_integration requires wiki_search master switch",
       "if": {
         "properties": {
           "capability_formativa": {
-            "properties": { "wiki_search_integration": { "const": true } }
+            "properties": {
+              "wiki_search_integration": {
+                "const": true
+              }
+            },
+            "required": [
+              "wiki_search_integration"
+            ]
           }
-        }
+        },
+        "required": [
+          "capability_formativa"
+        ]
       },
       "then": {
         "properties": {
           "wiki_search": {
-            "properties": { "enabled": { "const": true } }
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
           }
         }
       },

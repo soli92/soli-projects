@@ -111,7 +111,7 @@ Raccoglie le opzioni utente e prepara la patch per `voice_channel:`.
 | `stt.model` | Modello Whisper STT | `small` (tiny/base/small/medium/large) |
 | `tts.voice` | Voce piper italiana | `it_IT-paola-medium` |
 | `runtime.provider` | Provider LLM | `anthropic` (anthropic/ollama/mock) |
-| `runtime.llm_model` | Modello LLM | `claude-sonnet-4-6` |
+| `runtime.llm_model` | Modello LLM | `claude-sonnet-5-5` |
 | `wake_word.enabled` | Attivare wake word "Prometeus"? | `true` |
 | `wake_word.keyword` | Parola chiave | `prometeus` |
 | `wake_word.sensitivity` | Soglia similarity (0.0–1.0) | `0.75` |

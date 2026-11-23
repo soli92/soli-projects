@@ -184,9 +184,9 @@ capability_formativa:
   enabled: false
 models:
   routing:
-    tier_fast: claude-haiku-4-5-20251001
-    tier_default: claude-sonnet-4-6
-    tier_deep: claude-opus-4-8
+    tier_fast: claude-haiku-5-5
+    tier_default: claude-sonnet-5-5
+    tier_deep: claude-opus-5-5
   overrides: {}
 content_share:
   enabled: false

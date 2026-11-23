@@ -103,6 +103,26 @@ chiedi conferma umana prima di procedere col bump. Read-only fino alla conferma 
 3. Se non lo è → solo annota `commit: n/a` nel log.
 4. **Nessuna operazione VCS**. La factory non sa cosa coordinare.
 
+## Pre-push: verifica commit kanban (obbligatorio)
+
+Prima di qualsiasi `git push` (bump di un submodule incluso):
+
+```bash
+git status --porcelain management/kanban/
+```
+
+Se produce output (file modificati o non tracciati in `management/kanban/`), prima il commit
+atomico del kanban, poi il push:
+
+```bash
+git add management/kanban/
+git commit -m "chore(kanban): wave-close atomic commit — <EP-ID>"
+```
+
+**Motivazione**: con il kanban non committato il DAG del run successivo, ricostruito dal
+filesystem (R.S6), ripropone lavoro fatto o ignora dipendenze risolte. Procedura completa e gate
+umano: `.claude/skills/tpm-wave-close.md` Check (d).
+
 ## Fase 3 — `.factory-lock` (solo se `commit_coupling: pin`)
 
 File al root del factory repo. Append-only.

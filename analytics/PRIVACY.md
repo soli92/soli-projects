@@ -50,6 +50,7 @@ I soli campi top-level accettati sono i 9 safe-listati seguenti (ADR-040 §A). I
 - `hash` — idempotency (no PII, ADR-039 §C).
 - `dispatch_ts`, `completion_ts` — wave timing (no PII).
 - `candidates: [task_id]` — lista ID TSK nella wave (no contenuto).
+- `cc_version` (stringa: versione di Claude Code letta dal transcript, o `"unknown"`) e `schema_degraded` (booleano: formato del transcript non riconosciuto per intero) — affidabilità del consuntivo token, campi top-level (no PII, ADR-EP104-001).
 
 **Vincolo invariante**: ogni nuovo campo introdotto dopo v2.19 DEVE essere esplicitamente
 aggiunto all'allowlist via ADR. No creep silente. Pattern parallelo a ADR-032 §H

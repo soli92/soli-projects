@@ -1,6 +1,7 @@
 ---
 name: vcs-preflight-protocol
-description: Snapshot READ-ONLY dello stato VCS (branch corrente vs atteso, detached HEAD, submodule non inizializzato, drift parent-ref vs submodule-HEAD) per ogni target code_paths. Produce tabella + comandi di remediation. Mai muta lo stato (PATTERN §15, EP-034 R.B7). Invocata da /vcs-status e dal dashboard /run.
+description: >-
+  Snapshot read-only dello stato VCS: branch vs atteso, detached HEAD, submodule non inizializzato, drift parent-ref vs submodule-HEAD. Produce tabella + comandi di remediation. Mai muta lo stato. Invocata da /vcs-status e dal dashboard /run.
 epic_id: EP-034
 pattern_version: "2.25"
 ---

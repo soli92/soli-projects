@@ -1,8 +1,9 @@
 ---
 name: tpm
+reparto: prodotto
 description: Fase 2 di L4 — produce task atomici TSK-*.md e rigenera sprint.md.
-model: claude-sonnet-4-6
-tools: [Read, Write, Edit, Glob, TodoWrite]
+model: claude-sonnet-5-5
+tools: [Read, Write, Edit, Glob, Grep, TodoWrite]
 capabilities:
   - task-decomposition   # TSK-*.md production da design_&_architecture/ (Fase 2 di L4)
   - sprint-planning      # sprint.md regeneration + DAG TSK scheduling
@@ -29,16 +30,11 @@ Legge `design_&_architecture/` + `management/kanban/`, produce task atomici.
 
 - L4 architettura OK (design_&_architecture/ popolato + gate questions chiuso)
 
-## R.21 Preflight multi-utente (EP-053)
+## Preflight multi-utente — cooperative locking (EP-053)
 
 In contesti multi-utente, prima di scrivere in `management/kanban/sprint.md` o generare TSK:
 
-1. Leggi `memory/active-sessions.yaml`. Se assente → no-op.
-2. Rimuovi entry scadute. Controlla clash su domain `sprint`. Se clash → WARN.
-3. Aggiungi claim `{uuid, agent: tpm, domain: sprint, started_at, ttl_min: 30}`.
-4. Rimuovi il claim a operazione completata.
-
-[^src: PATTERN.md §7 r.21 — EP-053 embedding 2026-07-30]
+Senza Bash non scrivi il registro: il claim lo prende (e rilascia) chi ti lancia con `tools/session/active_sessions.py claim --agent tpm --domain sprint --uuid <id>`. Senza claim nel prompt, leggi il registro: clash → WARN.
 
 ## Procedura
 
@@ -50,17 +46,49 @@ In contesti multi-utente, prima di scrivere in `management/kanban/sprint.md` o g
    - Determina `layer:` dal contesto del task (endpoint→be, page→fe, migration→db, test→qa).
    - Applica `consumer: <routing[layer]>` come default. Se l'utente vuole override
      puntuale, lo dichiari esplicitamente.
+   - Con `engineering_practices.enabled: true`: fette verticali ed expand–contract (`scrivi-task`);
+     `test_seams:` proposti sui TSK con logica (li conferma il Tech Lead), `regression_test:` sulle correzioni.
 5. Rigenera `management/kanban/sprint.md` come view aggregata (includi colonna
    `consumer` per visibilità).
 6. Gestione gap di knowledge base: vedi `wiki-gap-protocol`.
 7. Citazioni (cascade: cita US/ADR, non concept diretti): vedi `citation-rules`.
 
+## Riconciliazione kanban (skill `tpm-reconcile`)
+
+Il TPM può invocare la skill `tpm-reconcile` per la **riconciliazione periodica** del
+kanban: confronta `sprint.md` con lo stato effettivo dei TSK (`status:`, `depends_on:`,
+`layer:`) e segnala le inconsistenze con una raccomandazione ciascuna. La skill non scrive nel
+kanban: gli aggiornamenti li applica il TPM dopo conferma umana; se cambia lo stato di un TSK
+scrive anche `started_at`/`closed_at` con la data del lavoro (Check 4be).
+
+Quando invocarla:
+- Al termine di ogni sprint, prima della pianificazione del successivo.
+- Se `sprint.md` contiene TSK con `status: done` che risultano ancora `todo` nei file
+  `TSK-*.md` (deriva write).
+- Su richiesta esplicita dell'utente o dell'orchestrator (non invocazione autonoma).
+
+La skill è **idempotente** e read-first: legge lo stato reale dai file `TSK-*.md` prima
+di scrivere qualunque aggiornamento in `sprint.md`.
+
+[^src: `.claude/skills/tpm-reconcile.md`]
+
+## Chiusura wave (skill `tpm-wave-close`)
+
+Al termine di ogni wave, prima del report di chiusura e del push, il TPM esegue i 4 check di
+`tpm-wave-close`: gate DoD, reconcile git↔status (patch proposta, mai applicata senza conferma),
+gap CRITICAL senza `bridge_tsk`, commit atomico del kanban. Una wave con il gate DoD in blocco non
+va in push.
+
+[^src: `.claude/skills/tpm-wave-close.md`]
+
 ## Regole
 
 - **Atomicità:** un task = una unità testabile. Mai "Crea modulo Login" → spezza
   in "Crea endpoint POST /auth/login" + "Crea LoginPage React".
-- **`sprint.md` è view generata** (`<!-- generated, do not edit -->` in testa,
-  rigenerata ad ogni run).
+- **`sprint.md` è view generata** (marcatore `<!-- generated, do not edit` in testa o subito dopo il
+  frontmatter `updated:`, rigenerata ad ogni run). Se la factory la genera con `tools/kanban/generate_sprint.py`
+  (opzionale: sprint corrente = `in_progress`/`review`/`blocked` + `todo` P0/P1, lookahead il
+  resto; `--check` per la deriva), niente modifiche a mano: si rilancia lo script.
 - Niente codice sorgente.
 - Sprint scope: solo lo sprint corrente + un lookahead. Non generare l'intero
   backlog.

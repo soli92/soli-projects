@@ -1,6 +1,12 @@
 ---
 name: factory-upgrade-protocol
-description: Skill di UPGRADE incrementale di una factory llm-wiki++ esistente verso una versione target del PATTERN (default = ultima). A differenza di factory-bootstrap (greenfield scaffolder), questa NON ri-scaffolda da zero: calcola la catena di delta fra la versione corrente e la target, produce un piano (report + STOP), e applica SOLO i delta mancanti in modo non distruttivo, preservando le personalizzazioni della factory. Default dry-run; --apply per eseguire. Fulfills roadmap item `/retrofit-factory`.
+description: >-
+  Skill di UPGRADE incrementale di una factory llm-wiki++ esistente verso una versione target del
+  PATTERN (default = ultima). A differenza di factory-bootstrap (greenfield scaffolder), questa
+  NON ri-scaffolda da zero: calcola la catena di delta fra la versione corrente e la target,
+  produce un piano (report + STOP), e applica SOLO i delta mancanti in modo non distruttivo,
+  preservando le personalizzazioni della factory. Default dry-run; --apply per eseguire. Fulfills
+  roadmap item `/retrofit-factory`.
 ---
 # Skill — Factory upgrade (incremental, non-destructive)
 
@@ -72,8 +78,38 @@ Da queste fonti deriva, per ogni versione, tre liste:
 - **ADD** — file nuovi introdotti (skill/command/agent/tool/runbook) + blocchi config nuovi.
 - **MODIFY** — file esistenti che il delta tocca (es. v2.17 aggiunge Fase 4-bis a
   `dev-protocol`; v2.18 aggiunge Check 4o/4p a `lint-checks`).
-- **PATTERN** — il `PATTERN.md` va sostituito verbatim con quello della `v_to` (contratto,
-  mai personalizzato dalla factory).
+- **PATTERN** — l'indice `PATTERN.md` **e i moduli elencati nella sua tabella `## Moduli`**
+  (US-319: §12+ vivono in `PATTERN-<nome>.md`) vanno sostituiti verbatim con quelli della
+  `v_to` (contratto, mai personalizzato dalla factory). Vedi «PATTERN: indice + moduli» sotto.
+
+### PATTERN: indice + moduli (US-319)
+
+Il PATTERN si copia come **insieme**: indice + ogni modulo linkato nella tabella §Moduli
+del master, nell'ordine della tabella. Mai un glob (`PATTERN-historical.md` non e' un
+modulo). Tre casi della factory target, nessuno dei quali e' un CONFLICT:
+
+| Target | Azione |
+|---|---|
+| monolitico (nessuna tabella §Moduli) | REPLACE dell'indice + COPY dei moduli: la factory migra allo split |
+| gia' splittato, file identico al master | SKIP (idempotenza) |
+| gia' splittato con uno split **proprio** (altri nomi, sezioni in piu') | REPLACE dei file del master; ogni sezione top-level `## §N` **assente nel master** e' **locale**: si riappende in coda al modulo omonimo (o all'ultimo modulo) con il marcatore `<!-- sezione locale della factory, preservata da factory-upgrade (assente nel master) -->`. I file modulo che il master non elenca restano su disco (mai cancellati) e sono riportati come orfani |
+
+Il piano li elenca come riga dedicata: `[PATTERN] <modo> · replace <file> · locali <§N (file)> · orfani <file>`.
+Implementazione deterministica: `python3 tools/factory-upgrade-apply.py <factory> --dry-run`
+(riga `PATTERN [...]`). Una sezione locale che collide per numero con una sezione del
+master **non** e' locale: vince il master (verbatim), e il piano la mostra fra i REPLACE.
+Le **note della factory** dentro un file del PATTERN (righe proprie in sezioni comuni) vanno in una
+sezione `## Locale — <titolo>`: e' conservata nel suo file come una §N assente nel master. Righe
+locali lasciate dentro sezioni comuni il piano le elenca e `--apply` le salva solo nel backup
+(`righe-locali-PATTERN.md`): da riunire a mano. Le §N locali collidono con le §N future del master:
+una derivata che ne aggiunge le dichiara in `## Locale — …` o si aspetta il conflitto all'upgrade.
+
+**Unita' del solo meta-framework nella derivata** (`META_ONLY_PATHS` di `tools/factory_scope.py`:
+`/factory-bootstrap`, `/factory-upgrade`, `/release`, `pattern-b-testbed`, lo strumento di upgrade e i
+suoi test). Le portava l'installer fino a v2.46.1, e l'upgrade e' add-only: non le toglie da solo. Il
+piano le riporta sempre, divise in identiche al master e modificate nella factory. Con
+`--prune-meta-only` (opt-in, solo con `--apply`) si rimuovono le **identiche**, con copia nel backup
+(`meta-only/<path>`); le **modificate restano**: sono della factory e si decidono a mano.
 
 > La catena è la stessa documentata nel seed consolidato
 > `meta-prompts/v2-18/factory-bootstrap-full.md` (utile come riferimento unico del «cosa
@@ -148,7 +184,7 @@ assegna un'**azione**, confrontando con il template canonico della versione che 
 | MODIFY file | contiene già la sezione delta (marker) | **SKIP** (idempotente) |
 | MODIFY file | assente la sezione + file == canonico-precedente | **PATCH** (inserisci sezione) |
 | MODIFY file | assente la sezione + file **diverge** (personalizzato) | **CONFLICT** → suggerisci patch, gate manuale, non auto-merge |
-| PATTERN.md | qualsiasi | **REPLACE** verbatim con `v_to` |
+| PATTERN.md + moduli §Moduli | qualsiasi | **REPLACE** verbatim con `v_to`; sezioni locali preservate, orfani mai cancellati (vedi sopra) |
 
 Produci il **piano** in chat e **STOP** (R.6 report preliminare prima di scritture batch):
 
@@ -162,7 +198,8 @@ Catena delta: <v_from> → [<ver1>, <ver2>, ...] → <v_to>
 [COPY]      <N> file nuovi additivi (sicuri)
 [MERGE]     <M> blocchi config nuovi (flag tutti false → nessun cambio comportamento)
 [PATCH]     <P> sezioni in file esistenti (file == canonico, inserimento sicuro)
-[REPLACE]   PATTERN.md → <v_to> verbatim
+[REPLACE]   PATTERN.md + moduli → <v_to> verbatim
+[PATTERN]   <monolitico->split|split->split> · locali <§N (file)|-> · orfani <file|->
 [SKIP]      <S> già presenti (idempotenza)
 [CONFLICT]  <C> file personalizzati toccati dai delta → REVIEW MANUALE (vedi sotto)
 
@@ -186,11 +223,14 @@ Se `mode == dry-run` → **termina qui** con `status: planned`.
    `<factory_path>/.factory-upgrade-backup/<v_from>-to-<v_to>-<YYYYMMDD-HHMM>/` con copia
    dei file in MODIFY/REPLACE che verranno toccati. Registra la dir in `.gitignore` se non
    già coperta. (Se la factory è git pulito, il backup è ridondante ma innocuo.)
-2. Applica nell'ordine: **COPY** → **MERGE** (config) → **PATCH** → **REPLACE** (PATTERN.md).
+2. Applica nell'ordine: **COPY** → **MERGE** (config) → **PATCH** → **REPLACE** (PATTERN.md + moduli, poi riappendi le sezioni locali).
    - I **CONFLICT** NON vengono applicati: restano elencati nel report finale per intervento
      manuale (R.7 update non distruttivo su contenuto personalizzato).
    - **MERGE config**: inserisci i blocchi nuovi con tutti i flag al default `false`. Mai
-     toccare valori esistenti. Mantieni commenti/ordine il più possibile.
+     toccare valori esistenti. Mantieni commenti/ordine il più possibile. Le date
+     `required_from` del master non si propagano: nei blocchi aggiunti diventano `null` (il
+     check non e' bloccante finche' la derivata non la fissa); le date gia' passate presenti
+     nella derivata sono segnalate nel piano, mai modificate.
    - **PATCH**: inserisci la sezione delta nel punto documentato dal delta seed (es.
      «Fase 4-bis» in `dev-protocol`), solo se il file è ancora == canonico-precedente.
 3. **Bump** `factory.config.yaml.pattern_version` → `<v_to numerico>` (es. `"2.18"`).
@@ -252,8 +292,26 @@ backup_path: <path | null>
 - **Report + STOP (R.6)**: dry-run è il default; il piano va mostrato prima di scrivere.
 - **Idempotente**: ri-applicare alla stessa target è no-op (tutto SKIP).
 - **No downgrade**: `v_from > v_to` → STOP.
-- **PATTERN.md è il contratto**: sostituito verbatim, mai patchato/personalizzato.
+- **PATTERN.md è il contratto**: indice e moduli sostituiti verbatim, mai patchati; le sole
+  sezioni top-level assenti nel master sono preservate (non sono contratto del master).
 - **Agent-agnostic**: il piano cita PATTERN.md e i delta seed, non costrutti runtime-specifici.
+
+## Nota di migrazione 2.48 — lettori diretti del registro delle sessioni
+
+Da 2.48 il registro delle sessioni sta sulla git common dir (`.git/active-sessions.yaml`, condiviso
+tra i worktree); l'unico modo giusto di trovarlo è `registry_path()` in `tools/session/active_sessions.py`.
+Il codice **proprio della derivata** che apre `memory/active-sessions.yaml` direttamente (di solito dopo
+un controllo di esistenza del file) conta zero sessioni **senza errore**.
+
+Nel piano, per ogni upgrade verso 2.48 o oltre, esegui sulla derivata (dopo il COPY dello script) e riporta
+i file trovati fra le note di migrazione (azione: sostituire il path con `registry_path()`, mai automatica):
+
+```bash
+python3 tools/lint/check_lettori_registro_sessioni.py --root .
+```
+
+È il Check 4bo (WARNING). Non vede un path costruito a pezzi: nel dubbio cerca anche `active-sessions`
+con `grep` negli strumenti propri.
 
 ## Appendice A — Known Local-Diff Files
 
