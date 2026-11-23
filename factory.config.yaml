@@ -1,5 +1,5 @@
 # Upgraded via tools/factory-upgrade-apply.py → pattern_version 2.37
-pattern_version: '2.37'
+pattern_version: "2.48"
 topology: full-stack-agents
 code_path: .
 vcs:
@@ -408,3 +408,425 @@ code_intelligence:
     enabled: false
     auto_run_on_dev: false
     min_symbol_confidence: 0.7
+
+# --- blocchi aggiunti da factory-upgrade (pattern 2.48), tutti spenti ---
+
+ponytail:
+  enabled: false                        # master switch EP-057
+  passes:
+    yagni_ladder: false                 # abilita Check 4ao + Pass 4 advisory (richiede code_quality.enabled)
+  lint:
+    severity: warning                   # warning | info (forzato a info su code_path: ".")
+  audit:
+    exclude_patterns: []                # glob esclusi da /ponytail-audit (es. ["**/*.min.js", "dist/**"])
+
+grafo_conoscenza:
+  enabled: false                         # acceso nel master 2026-11-18 (decisione del maintainer); default false nelle derivate
+
+engineering_practices:
+  enabled: false                        # master switch; la Passata 6 ha il proprio flag code_quality.passes.spec_adherence
+  kanban_path: management/kanban        # radice dei TSK misurati da kpi_pilota.py
+  analytics_path: analytics/pocock-pilota  # registri: controlli.yaml, invenzioni.yaml, bilancio-n1.yaml
+
+ui_craft:
+  enabled: false                         # master switch — acceso 2026-11-19 per il lavoro di design sulla plancia (decisione del maintainer)
+  worst_case_data: true                 # skill kowalski-worst-case-data + fase opzionale del functional oracle, /worst-case
+  motion_review: true                   # Passata 7 advisory del code review (solo diff con motion)
+
+wiki_sweep:
+  enabled: false                  # EP-056 active in meta-repo; derived factories default false
+  max_iterations: 3              # bound del resolution loop (come heal-protocol)
+  confidence_min: 0.7            # scarta proposte sotto soglia (inferenza semantica gated)
+  categories: [unsupported-claim, dangling-concept, terminology-drift]
+  use_purpose_md: true           # usa wiki/purpose.md per terminology-drift (EP-055)
+
+refactor_agent_skills:
+  # SUNSET: v2.49 (rinnovata 2026-11-19, release v2.48.0 EP-115: mantenuta per decisione del maintainer; era v2.47, riprogrammata 2026-11-16, EP-099 TSK-950 — «capability core» non e' un criterio di §23.8 e il blocco
+  # e' spento: si dismette alla v2.47 se resta spento e nessuna derivata pubblica lo attiva)
+  enabled: false                    # SPENTO 2026-09-21 — TR-e5b81d64 A-6: 10 refactor applicati misurati e non conformi (1 accept / 9 reject); esecutori fail-closed (skill-creator/agents/grader.md, aggregate_benchmark.py) assenti dal repo; US-268 TSK-640
+
+  default_target: "."               # target di default per /refactor senza argomenti
+  snapshot_dir: ".fleet-health/workspace"  # gitignored — baseline per rollback (V-6)
+  reports_dir: ".fleet-health/reports"     # gitignored — output gate + benchmark
+
+  thresholds:
+    error: 500                      # >500 righe corpo = REFACTOR raccomandato
+    warning: 300                    # 300-500 = VALUTARE
+    body_target: 250                # target post-refactor
+    leaf_min: 50                    # sotto = micro-foglia, anti-pattern
+    leaf_max: 250                   # sopra = foglia da rifattorizzare a sua volta
+
+  sampling:
+    fan_in_floor: 5                 # PA-5, decisione TR — floor min(fan_in, 5)
+                                     # classi call-site distinte per Fase 4
+
+  injection_globs: []               # override manuale per Pattern B; vuoto = auto-detect
+
+session_analysis:
+  # SUNSET: v2.49 (rinnovata 2026-11-19, release v2.48.0 EP-115: mantenuta per decisione del maintainer; era v2.47, riprogrammata 2026-11-16, EP-099 TSK-950 — era SUNSET-CANDIDATE v2.44, forma non riconosciuta
+  # dal Check 4ar e data superata; condizione: kill_criterion_ref)
+  enabled: false          # opt-in, default off (R-SAA-5)
+  depth_default: quick    # quick|full (quick = solo fasi 1-3; full = anche Fase 4 completa)
+  auto_on_session_end: false  # hook SessionEnd — solo tool deterministici, mai LLM (PA-R3-2)
+  read_transcript: false  # L2 opt-in (accesso raw sub-agenti — usa gia fan-in EP-062 di default)
+  subagents_path: ""      # override path subagents/ se non auto-discovery
+  schema_version_guard: true  # R-SAA-9 obbligatorio, non disabilitabile
+  anonymize_rules: [email, path, credentials]  # R-SAA-3
+  max_token_budget: 1000  # bounded computation, hard cap (R-SAA-3)
+  advisory_model: ""      # modello dell'advisory LLM (solo depth full); vuoto = models.routing.tier_fast
+  kill_criterion_ref: "management/kanban/EP-061-session-agentic-analyser/EP-061.md#sunset_condition"
+
+mcp_server:
+  enabled: false                        # R.P3 opt-in — false = factory identica a v2.38
+  server_script: "adapters/mcp/server.py"
+  transport: stdio                      # start-per-session, avviato dal client MCP
+  resources: [wiki, kanban, config]     # resource set esposto
+  tools: [query_wiki, get_task, lint_status]  # tool set esposto
+  mcp_spec_version: "2025-11-25"        # deprecata, senza lettore (ADR-MCP-005): le versioni vere stanno in adapters/mcp/manifest.yaml
+
+visual_channel:
+  enabled: false            # opt-in, default off — e resta off ANCHE QUI.
+                            # Accenderla metterebbe `visual_channel` fra le capability
+                            # attive fuori dall'allowlist di grandfathering, il cui tetto
+                            # e' congelato (27, poi 28 per la sola deroga dichiarata di
+                            # pm_report, TSK-736) e «puo' solo scendere» (TSK-653, §23.8):
+                            # aggiungercisi sarebbe l'erosione che EP-065 esiste per
+                            # impedire. Per il dogfooding si usa `--force`, che avvia
+                            # senza toccare la configurazione.
+
+  host: 127.0.0.1           # solo loopback. Esporre la plancia su 0.0.0.0 la rende
+                            # raggiungibile dalla rete locale: e' in sola lettura,
+                            # ma mostra kanban, telemetria e costi. Scelta esplicita.
+
+  titolo: "Factory master"   # nome in testa alla pagina e nel titolo della scheda.
+                            # Default «Plancia» se assente: descrive lo strumento, non il
+                            # lavoro. Chi apre la pagina deve riconoscere il proprio progetto.
+
+  port: 8756                # porta occupata -> la plancia dichiara l'alternativa
+                            # libera e non parte, invece di sceglierla da sola
+
+  runtime_timeout_seconds: 300  # quanto la plancia attende una direttiva prima di dichiarare
+                            # il turno scaduto. Il default dell'adapter vocale e' 120 s,
+                            # tarato su una domanda parlata; una direttiva come `/run` su
+                            # questo repo non ci sta dentro e il primo test funzionale e'
+                            # scaduto proprio li'. Non e' una modifica del Voice Channel:
+                            # e' una configurazione diversa dello stesso adapter, perche'
+                            # i due canali hanno attese d'uso diverse.
+
+  stale_after_seconds: 120  # oltre questa eta' una lettura e' marcata «dato stantio».
+                            # Non la nasconde: un dato vecchio dichiarato vecchio e'
+                            # utile, un dato vecchio spacciato per fresco e' un difetto
+
+  registro_accessi:         # registro degli accessi della plancia. SPENTO di default.
+    enabled: false          # Se acceso scrive, per ogni richiesta, UNA riga in
+                            # analytics/plancia-accessi-AAAAMMGG.jsonl (gitignorata): solo
+                            # timestamp UTC, metodo e rotta normalizzata (`/api/state`, mai la
+                            # query, mai nomi di TSK, mai l'IP, mai il percorso della root).
+                            # Serve a rispondere a «la plancia e' mai stata aperta mentre
+                            # accadeva qualcosa?», che altrimenti non e' misurabile.
+                            # E' l'UNICA scrittura della plancia, eccezione esplicita al suo
+                            # principio di sola lettura: per questo e' opt-in. Un file al
+                            # giorno, ripulito all'avvio oltre 14 giorni; best-effort (un disco
+                            # pieno non ferma la plancia). Spento: nessun file, zero costo.
+
+  coordinamento:            # riquadro «Avanzamento delle attivita'»: report PM di EP-070
+                            # (tools/coordinamento/run.py), verificato da L0. Serve
+                            # pm_report.enabled: true; a flag spento il riquadro lo dichiara.
+    fonte: worktree         # worktree = vede anche gli `status:` non committati, quindi si
+
+kanban_coordination:
+  enabled: false            # opt-in, default off — a flag spento la factory e' identica a prima
+                            # (l'osservatore resta invocabile a mano: e' read-only e senza stato)
+
+  oracle_window_days: 30    # finestra in giorni dell'oracolo di collisione
+                            # (tools/kanban-trial/collision-oracle.py --days N).
+                            # E' anche la finestra della condizione di riapertura dei 43 TSK:
+                            # allargarla aumenta la sensibilita', non cambia l'asimmetria —
+                            # `0` resta «nessuna informazione», non «nessun problema».
+
+  stale_assignment_days: 7  # default dichiarato della factory per il parametro
+
+repo_align:
+  enabled: false                 # opt-in (R.P3). A flag spento la factory e' identica a v2.43.
+  status: dormant
+
+  triggers:
+    on_explicit: true            # /repo-align funziona ANCHE a enabled: false
+    on_session_close: false      # non implementato qui: nessun session protocol in questa factory
+    on_tsk_closed_count: 0       # 0 = disabilitato. >0 = verifica ogni N TSK chiusi.
+
+  persist_yaml: false            # true = scrive memory/repo-align-last.yaml (overwrite)
+  log_to_wiki: false             # append entry in wiki/log.md (default off — basso rumore)
+
+  # Opzionale. Serve alle derivate su remote privati; questa factory usa le credenziali
+  # gia' in ambiente. Assente → si tenta ls-remote senza header; fallimento →
+  # unverified: auth_failure, mai un crash.
+  auth_domains: []
+
+ai_policy_check:
+  enabled: false                 # opt-in (R.P3). A flag spento la factory e' identica a v2.43.
+  status: dormant
+
+  triggers:
+    on_explicit: true            # /ai-policy-check funziona ANCHE a enabled: false
+    on_session_close: false      # non implementato qui: nessun session protocol
+    on_tsk_closed_count: 0       # 0 = disabilitato
+
+  # code_paths da scansionare. Indipendente dal loro vcs.mode.
+  # Vuoto → lo strumento dice che non ha nulla da scansionare ed esce 0: non e' un errore.
+  scope: []
+
+vcs_tooling:
+  # submodule_scope: code_paths   # code_paths (default) | gitmodules: target senza --target degli sm_*
+  # default_target: <nome>       # submodule di checkout/update/commit coordinato senza --target
+  submodule_doctor:
+    enabled: false        # false: hook post-merge/post-checkout non installati
+    auto_align: true      # l'hook lancia sm_doctor --align (solo su working tree pulito)
+    quiet_on_hook: true
+  submodule_hooks:
+    enabled: false        # pre-commit/commit-msg nei submodule, solo se suppress_ai_traces: true
+    force_reinstall: false
+
+artifact_release:
+  enabled: false   # porta a true per attivare /release-artifact e artifact-release-manager
+
+release_targets: []
+
+session_close:
+  enabled: false                    # acceso nel master 2026-11-16 su richiesta del maintainer
+  status: active                   # lifecycle: artefatti in raw/sessions/ + wiki/sessions/index.md
+  output_dir: raw/sessions/        # path di scrittura (session-sync scope)
+  wiki_output_dir: wiki/sessions/  # path target post-ingest wiki-keeper (su richiesta)
+  manifest_path: raw/.extraction-manifest.json
+  naming_pattern: "session-{date}-{uuid8}.md"   # date=YYYY-MM-DD-HH UTC; mai ':' (vincolo Windows)
+  sources:
+    git_log: true                  # git log factory + code_paths (obbligatorio)
+    wiki_log: true                 # delta wiki/log.md (obbligatorio)
+    wiki_gaps: true                # delta wiki/gaps.md (obbligatorio)
+    active_sessions: true          # memory/active-sessions.yaml (obbligatorio)
+    analytics_events: true         # analytics/events/ token cost (opzionale)
+    kanban_diff: true              # TSK modificati oggi (opzionale)
+  git_log_limit: 30                # max righe git log per fonte
+  log_entry_limit: 20              # max entry wiki/log.md filtrate per data
+  target_doc_kb: 8                 # dimensione target documento (sampling, non dump)
+
+kanban_namespaces:
+  enabled: false                                      # master: acceso per decisione del maintainer 2026-11-18 (prenotazione ID, namespace senza prefisso); nelle derivate il default resta false — a flag spento next-id.py e' invariato
+  registry: management/kanban/id-registry.yaml       # path relativo alla root del repo
+
+session_start:
+  enabled: false                    # master switch: false = /session-start inerte
+  init_check_on_start: false       # tabella /init-check a ogni apertura (mai in --auto senza --init-check)
+  vcs_soft_warning_threshold: ~    # avviso morbido di divergenza; ~ = disattivo
+  auto_launch:
+    enabled: false                 # kill switch dell'auto-apertura (hook SessionStart + riga CLAUDE.md)
+    idempotency_ttl_minutes: 1440  # validita' di un session_id in memory/auto-launch-seen.yaml
+    log_writes: false              # --auto scrive claim e entry di log solo se true
+    mode_default: auto             # auto | quick — modo iniettato dall'hook
+
+code_migration:
+  enabled: false                # governa solo il dispatch automatico di code-cartographer / migration-verifier;
+                                # /migration-verify e gli script funzionano comunque (esplicito = voluto)
+  artifacts_home: migration/    # relativa alla root della factory; la guard rifiuta un valore che cada
+                                # fuori dalla factory o dentro un repo analizzato
+  verdict_reject_gate: human    # reject, divergent e ambiguous -> gate umano JSON {gate, action, payload}
+  default_plugin: js-ts         # js-ts | svelte | composizione "svelte,js-ts" | path a un plugin .mjs
+  join_by: path                 # path | name (name se la migrazione ha riorganizzato il layout)
+  library_package: ~            # pacchetto per l'asse B (es. una design system); nessun default cablato
+  parity_threshold: 0.95        # soglia KPI parity_ratio (target pass / oracolo pass sulle coppie appaiate)
+  debt_registry: ~              # path del registro, relativo alla factory; "{target}" = slug del target.
+
+repo_handover:
+  enabled: false       # default: false — a flag spento /repo-handover risponde con
+                       # fallback esplicito e STOP, senza eseguire nessuna operazione
+
+  # Gate locali (opzionale): comandi eseguiti via worktree-gate sul commit di import
+  # in G3 prima della conferma push (G4). Vuoto = nessun gate locale.
+  local_gates: []
+  # Esempio:
+  # local_gates:
+  #   - "npm run lint"
+  #   - "npm test"
+
+  # Exclude patterns globali (aggiuntivi a quelli passati per singolo travaso).
+  # Formato fnmatch (stile .gitignore-style, relativo alla root dell'albero estratto).
+  default_exclude_patterns:
+    - ".git/"
+    - "node_modules/"
+    - "dist/"
+    - "*.log"
+
+documentation:
+  enabled: false                     # acceso 2026-11-19 per il lavoro di design sulla plancia (decisione del maintainer)
+  status: active
+  redaction:
+    enabled: false                   # un segreto nell'output blocca la scrittura; spegnerlo e' una scelta esplicita
+  tech_site:
+    output_dir: deliverables/doc-tecnica
+    include_sections: [getting-started, guides, runbooks, decisions, concepts, entities, incidents, syntheses]
+    exclude_sections: [sources, sessions, lint, gaps]   # piu' wiki/log*.md e wiki/gaps.md
+  functional_docs:
+    output_dir: deliverables/doc-funzionale
+    services: {}                    # catalogo servizio -> pagine wiki sorgente; vuoto = wiki/user-flows/*.md
+    # Esempio:
+    # services:
+    #   servizio-esempio:
+    #     title: "Servizio di esempio"
+    #     sources:
+    #       - wiki/user-flows/servizio-esempio.md
+    #       - wiki/entities/modulo-esempio.md
+  weekly_digest:
+    output_dir: deliverables/digest
+    release_kinds: []               # etichette dei rilasci; nessuna corrispondenza = "altro"
+
+pm_report:
+  enabled: false             # acceso 2026-10-06 per deroga del manutentore (TSK-736):
+                               # allowlist 4at 27 -> 28, vedi lint-checks-agent-fleet.md
+  da_assegnare:                # TSK senza owner, giorni lavorativi da prima_vista
+    stale_alert_days: 7        # oltre: avviso medio
+    escalation_days: 14        # oltre: avviso alto (avvisa, non scrive nel kanban)
+
+ste_lite:
+  enabled: false               # spenta per decisione, TSK-809 (2026-10-15): /ste-lite su richiesta
+  targets: []                  # glob controllati da `ste_lite.py --targets`, a flag acceso
+  limits:
+    procedural_words: 20       # ASD-STE100 Issue 9
+    descriptive_words: 25
+    paragraph_sentences: 6
+  glossary: {}                 # termine preferito: [sinonimi vietati]
+  max_fact_loss: 0.10          # soglia di tools/lint/fact_loss.py (US-339)
+
+kanban_dates:
+  required_from: "2026-11-23"
+
+design_traceability:
+  enabled: false                         # acceso 2026-11-16 (EP-097 US-385, U1); in allowlist per deroga del committente
+                                        # (PR #167: tetto 28 -> 29, tests/test_fleet_contract.py, lint-checks-agent-fleet.md §Deroghe)
+  required_from: null   # data del master non propagata: fissala tu
+  report_w1: "wiki/lint/*-w1-design.md" # prodotto da tools/analytics/design_w1_misure.py --out
+  soglia_spegnimento: 0.10              # quota di finding sugli artefatti nel perimetro oltre cui il check si sospende
+  premortem_pre_tpm: true               # true: il lead-architect esegue premortem-protocol prima del TPM; 4bi segnala gli ADR senza premortem:
+
+log_access:
+  enabled: false
+  env_file: .env                    # credenziali; sovrascrivibile per cluster/app nel registro
+  registry: tools/logs/log-targets.yaml   # copia di log-targets.example.yaml (gitignored)
+  noise_dir: tools/logs/noise
+  handled_dir: tools/logs/handled
+  protected_envs: [prod]            # avviso e divieto di copiare l'output in raw/, wiki/
+  protected_out_forbidden_dirs: [raw, wiki, deliverables, management]  # --out rifiutato dal codice
+  timezone: UTC
+  app_package: ""                   # prefisso dei frame applicativi tenuti negli stack trace
+  mask_patterns: []                 # insiemi opt-in: it-codice-fiscale, it-partita-iva
+  mask_custom_patterns: {}
+  mask_person_keys: []
+  mask_personal_data: true          # --no-mask per una esecuzione; i segreti restano mascherati
+  default_since: 1h
+  default_size: 50
+  max_size: 500
+  timeout_s: 60
+  state_dir: .log-access-state
+  pending_ttl_minutes: 30
+
+db_access:
+  enabled: false
+  env_file: .env.db                 # gitignored
+  registry: tools/db/db-targets.yaml   # copia di db-targets.example.yaml (gitignored)
+  protected_envs: [prod]
+  read_only_envs: [prod]            # nessuna scrittura, nemmeno dry-run
+  default_limit: 200
+  max_limit_protected: 500
+  statement_timeout_ms: 30000
+  lock_timeout_ms: 5000
+  cost_gate:
+    envs: [prod]
+    max_total_cost: 1000000
+    max_plan_rows: 1000000
+  connect_timeout_s: 10
+  sslmode: verify-full              # prefer/require solo se espliciti, con avviso
+  state_dir: .db-access-state
+  audit_log: deliverables/db-access/audit-scritture.jsonl
+  write:
+    enabled: false                  # accesa: --commit vuole token + gate umano
+  catalog:
+    directory: memory/semantic/db-catalog
+    versioned_envs: [dev, test, staging, preprod, prod]
+    system_schemas: [pg_catalog, information_schema, pg_toast]
+    pii_scrub: true
+
+object_storage_access:
+  enabled: false
+  env_file: .env.object-storage     # gitignored
+  registry: tools/object_storage/storage-targets.yaml   # copia di storage-targets.example.yaml (gitignored)
+  protected_envs: [prod]
+  read_only_envs: [prod]            # nessuna scrittura, nemmeno dry-run
+  pending_ttl_minutes: 30
+  state_dir: .object-storage-state
+  download_dir: .object-storage-state/downloads
+  audit_log: deliverables/object-storage-access/audit-scritture.jsonl
+  default_link_expires_s: 3600      # massimo 604800 (7 giorni, limite SigV4)
+  list_max_keys: 1000
+  connect_timeout_s: 15
+  read_timeout_s: 60
+  write:
+    enabled: false                  # accesa: --commit vuole token + gate umano (--human-gate-approved)
+
+cypress_pipeline:
+  enabled: false
+  reporter: generic                 # profilo di tools/cypress/run_report.py; custom: --reporter-module
+  repos: []
+
+promemoria_operatori:
+  enabled: false
+  remote: origin
+  branch: main
+  dir: memory/promemoria
+
+onboarding_day0:
+  enabled: false
+  file: .claude/skills/references/onboarding/day0-per-ruolo.md
+  roles: {}                         # slug: etichetta; vuoto = elenco neutro
+  verify: {}                        # nomi dei campi kanban di done_by / taken_by / taken_at
+
+secrets_guard:
+  enabled: false                     # master: acceso (EP-108 Q3). Default false: il pre-commit (install_factory_hooks.py) controlla i file staged
+  required_from: null   # data del master non propagata: fissala tu
+  deroghe: security/secrets-guard-deroghe.json   # record di deroga per NON_VERIFICABILE (motivo, scadenza, approvato_da, riferimento_gate), letto dal merge-base con ref_protetto
+  ref_protetto: origin/main         # il merge-base con questo ref decide quali deroghe valgono: mai quelle solo sul branch
+
+scanner_identity:
+  pins: security/scanner-pins.json   # {scanner: [{path, sha256, version, nota}]}; voce nuova con --misura
+  ref_protetto: origin/main
+
+security_scan:
+  enabled: false                     # opt-in di /security-scan (letto dall'ancora); a false il runner lo dice ed esce 3
+  semgrep_ruleset: null              # es. security/semgrep/ruleset.yml (regole semgrep, nessun registry remoto)
+  trivy_config: null                 # es. security/trivy/trivy.yaml (passato con --config)
+  ref_protetto: origin/main          # merge-base sia della factory (ruleset) sia del code_path (alberi PRIMA/DOPO)
+  # Oracolo SCA (tools/security/sca_guard.py, EP-109 US-425): DB offline degli advisory (spike TSK-1037) e baseline
+  osv_db_dir: null                   # cartella di OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY (contiene <ecosistema>/all.zip)
+  trivy_cache_dir: null              # --cache-dir di trivy (contiene db/trivy.db e db/metadata.json)
+  sca_baseline: security/sca-baseline.json   # debito accettato per nome; assente = NON_VERIFICABILE (US-425 AC3)
+  sca_required_from: null
+  fix_max_iterations: 3              # giri del fix gated (security-fix-protocol, US-431); a fine budget gate umano            # AAAA-MM-GG: da quella data un FAIL dell'oracolo SCA blocca (exit 1); prima WARN
+
+suppression_check:
+  accettazioni: security/suppression-accettazioni.json   # [{path, tipo, testo, motivo, scadenza, accettato_da, riferimento_gate}]
+  ref_protetto: origin/main
+
+ingest_agent_tools:
+  agenti: [log-operator, db-operator, cypress-test-analyst, code-cartographer, security-interpreter]
+  exceptions:
+    - {agente: figma-sync, motivo: "chiama l'API Anthropic con mcp_servers verso il Figma MCP e ANTHROPIC_API_KEY da env (figma-extraction-protocol.md:70,110)", scade: 2027-05-16}
+    - {agente: graphify-sync, motivo: "esegue la CLI graphify update <code_path> (graphify-extraction-protocol.md:42,100)", scade: 2027-05-16}
+    - {agente: session-sync, motivo: "raccoglie i dati di sessione con python3 tools/session/close_collect.py (session-sync.md:47-49); non legge contenuto esterno", scade: 2027-05-16}
+    # EP-108 US-419: lettori di contenuto controllabile da terzi, entrati nel gruppo con `agenti:`. Ognuno lavora
+    # solo attraverso uno script, che senza Bash non si lancia: togliere Bash romperebbe la funzione.
+    - {agente: log-operator, motivo: "unico strumento tools/logs/log_access.py (log-operator.md:14); legge righe di log scritte da terzi", scade: 2027-05-16}
+    - {agente: db-operator, motivo: "unico strumento tools/db/db_access.py (db-operator.md:15,29); legge righe di database", scade: 2027-05-16}
+    - {agente: cypress-test-analyst, motivo: "python3 tools/cypress/resolve_repo.py e git -C <path> show|grep|ls-tree (cypress-test-analyst.md:35,46); legge il sorgente dell'applicazione del cliente", scade: 2027-05-16}
+    - {agente: code-cartographer, motivo: "node tools/migration/*.mjs e git log sull'oracolo (code-cartographer.md:43-46,55); legge i repo analizzati", scade: 2027-05-16}
+  required_from: null   # data del master non propagata: fissala tu
+
+settings_paths_check:
+  required_from: null   # data del master non propagata: fissala tu

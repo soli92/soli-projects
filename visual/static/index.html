@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plancia · attività della factory</title>
+<link rel="stylesheet" href="/style.css">
+<!-- Un foglio per parte della pagina: chi lavora su un pannello modifica solo il suo.
+     L'ordine conta: il guscio per primo, la rifinitura per ultima. -->
+<link rel="stylesheet" href="/css/guscio.css">
+<link rel="stylesheet" href="/css/scorrimento.css">
+<link rel="stylesheet" href="/css/canale.css">
+<link rel="stylesheet" href="/css/resoconto.css">
+<link rel="stylesheet" href="/css/verificatore.css">
+<link rel="stylesheet" href="/css/grafo-mappa.css">
+<link rel="stylesheet" href="/css/flusso.css">
+<link rel="stylesheet" href="/css/stato.css">
+<link rel="stylesheet" href="/css/reparti.css">
+<link rel="stylesheet" href="/css/comandi.css">
+<link rel="stylesheet" href="/css/preferenze.css">
+<link rel="stylesheet" href="/css/rifinitura.css">
+</head>
+<body>
+<a class="salta" href="#contenuto">Salta al contenuto</a>
+
+<!-- Regione live: ogni transizione di stato e' annunciata qui SENZA spostare il focus.
+     `polite` e non `assertive`: un annuncio che interrompe la lettura in corso informa
+     peggio di uno che aspetta il proprio turno. -->
+<p class="solo-lettori" role="status" aria-live="polite" id="annuncio"></p>
+<!-- Seconda regione live, distinta: lo stato delle FONTI (quali non rispondono, il
+     collegamento perso e ritrovato) non deve sovrascrivere l'esito di un'azione, ne'
+     esserne sovrascritto. Ciascuna dice una sola famiglia di cose. -->
+<p class="solo-lettori" role="status" aria-live="polite" id="annuncio-fonti"></p>
+<!-- Terza regione: il cambio di compartimento. Il fuoco va sul titolo del compartimento,
+     l'annuncio dice dove si e' arrivati anche a chi non segue il fuoco. -->
+<p class="solo-lettori" role="status" aria-live="polite" id="annuncio-compartimento"></p>
+
+<div class="app" id="app">
+
+<header class="barra" id="barra">
+  <!-- Il nome e' la funzione («Compartimenti»), la descrizione e' il compartimento aperto:
+       un pulsante che si chiamasse come la pagina non direbbe che cosa fa. -->
+  <button type="button" class="nav-btn" id="nav-btn" aria-expanded="false" aria-controls="nav"
+          aria-label="Compartimenti" aria-describedby="nav-corrente"><span class="nb-ico" aria-hidden="true">☰</span><span class="nb-t"><span class="nb-l" aria-hidden="true">Compartimenti</span><span id="nav-corrente" class="nb-c">Plancia</span></span></button>
+  <!-- Il testo lo sostituisce `renderTestata` con `visual_channel.titolo`. Qui sta il
+       default, cosi' la pagina ha un titolo anche prima che arrivino i dati. -->
+  <h1 class="titolo" id="titolo-pagina">Plancia</h1>
+  <!-- Posto del segnale del canale degli aggiornamenti: vuoto finche' non c'e'. -->
+  <div class="barra-canale" id="barra-canale"></div>
+  <div class="scrim" id="scrim" hidden></div>
+  <nav class="nav" id="nav" aria-label="Compartimenti">
+    <button type="button" class="nav-chiudi" id="nav-chiudi">Chiudi i compartimenti</button>
+    <ul class="nav-ul" id="nav-ul">
+      <li><a href="#plancia" data-nav="plancia">Plancia</a></li>
+      <li><a href="#grafo-wiki" data-nav="grafo-wiki">Grafo della wiki</a></li>
+      <li><a href="#flusso-agenti" data-nav="flusso-agenti">Flusso degli agenti</a></li>
+      <li><a href="#stato-dati" data-nav="stato-dati">Stato dei dati</a></li>
+      <li><a href="#reparti" data-nav="reparti">Reparti</a></li>
+    </ul>
+    <!-- Posto delle preferenze nella navigazione: dentro il cassetto, quindi dentro il
+         suo giro di Tab. -->
+    <div class="nav-preferenze" id="pannello-preferenze"></div>
+  </nav>
+</header>
+
+<main id="contenuto" tabindex="-1">
+
+  <!-- Compare quando l'ultima lettura e' fallita: i dati sotto sono quelli dell'ultima
+       lettura riuscita e vanno letti come tali. -->
+  <p id="dati-stantii" class="avvertenza" hidden></p>
+  <p id="cmp-avviso" class="avvertenza" role="note" hidden></p>
+
+  <section class="cmpt" id="cp-plancia" data-comp-id="plancia" aria-labelledby="h-plancia">
+    <h2 id="h-plancia" tabindex="-1">Plancia</h2>
+    <div class="pannelli" data-c="plancia">
+
+      <div class="pannello" data-p="lat" role="region" aria-label="Stato e lavoro in corso">
+        <div class="testata">
+          <div class="testata-riga">
+            <!-- Decorativa: per una tecnologia assistiva NON esiste. Cio' che indica sta in
+                 `#stato-frase`, che e' scritto sempre, anche a mascotte spenta. -->
+            <span id="mascotte" aria-hidden="true"></span>
+            <div class="testata-testo">
+              <p class="occhiello">Attività della factory · sola lettura sui dati, ogni azione passa dalla sessione</p>
+              <p class="stato-frase" id="stato-frase"></p>
+              <p class="stato-fonti" id="stato-fonti"></p>
+            </div>
+          </div>
+          <dl class="identita" id="identita"></dl>
+          <nav class="indice" aria-label="Sezioni della Plancia">
+            <ul>
+              <li><a href="#t-turno">Lavoro in corso</a></li>
+              <li><a href="#t-comandi">Comandi</a></li>
+              <li><a href="#t-fonti">Fonti</a></li>
+              <li><a href="#t-glossario">Parole usate</a></li>
+            </ul>
+          </nav>
+        </div>
+        <div id="pannello-gate"></div>
+        <section class="sezione" aria-labelledby="t-turno">
+          <div class="sezione-testa">
+            <h2 id="t-turno" tabindex="-1">Lavoro in corso</h2>
+            <p class="sezione-nota">Cosa sta facendo la factory adesso.</p>
+          </div>
+          <div id="turno" class="scheda"></div>
+          <form id="risposta" class="risposta" hidden>
+            <label for="risposta-testo" id="risposta-etichetta">La tua risposta</label>
+            <div class="risposta-riga">
+              <input type="text" id="risposta-testo" name="risposta" autocomplete="off"
+                     placeholder="scrivi qui la tua risposta" aria-describedby="risposta-errore">
+              <button type="submit">Invia risposta</button>
+            </div>
+            <p id="risposta-errore" class="ragione" role="alert" hidden></p>
+          </form>
+        </section>
+      </div>
+
+      <div class="pannello" data-p="res" role="region" aria-label="Resoconto e fonti">
+        <div id="pannello-plancia"></div>
+        <section class="sezione" aria-labelledby="t-fonti">
+          <div class="sezione-testa">
+            <h2 id="t-fonti" tabindex="-1">Fonti</h2>
+            <p class="sezione-nota">Ogni misura dice da dove viene e quanto è vecchia.
+              Se una fonte non si riesce a leggere, il riquadro dice «non osservabile»: non mostra mai zero.</p>
+          </div>
+          <div id="riquadri" class="griglia"><p class="attesa">Lettura in corso…</p></div>
+        </section>
+      </div>
+
+      <div class="pannello" data-p="com" role="region" aria-label="Comandi e preferenze">
+        <section class="sezione" aria-labelledby="t-comandi">
+          <div class="sezione-testa">
+            <h2 id="t-comandi" tabindex="-1">Comandi</h2>
+            <p class="sezione-nota" id="scrittura-stato">Verifica del runtime in corso…</p>
+          </div>
+
+          <div id="azioni" class="pulsantiera"></div>
+
+          <!-- Esito dei comandi e fine del turno: visibile accanto ai comandi E annunciato.
+               Ogni voce si aggiunge senza sostituire la precedente, cosi' «Avviato» non
+               scompare quando arriva la fine del lavoro. -->
+          <div id="esito-comando" class="esito" role="log" aria-live="polite"
+               aria-label="Esito dei comandi"></div>
+
+          <h3 class="sotto">Preferenze</h3>
+          <div class="pulsantiera">
+            <button type="button" id="voce-toggle" aria-pressed="false">Canale vocale</button>
+            <button type="button" id="mascotte-toggle" aria-pressed="true">Mascotte</button>
+          </div>
+          <p class="sezione-nota" id="voce-stato"></p>
+
+          <p id="concorrenza" class="avvertenza" hidden></p>
+        </section>
+        <div id="pannello-comandi"></div>
+        <section class="sezione" aria-labelledby="t-glossario">
+          <div class="sezione-testa">
+            <h2 id="t-glossario" tabindex="-1">Parole usate</h2>
+            <p class="sezione-nota">Le parole di questa pagina, in poche righe.</p>
+          </div>
+          <dl class="glossario">
+            <div><dt>Comando</dt>
+                 <dd>Un pulsante che chiede alla sessione di fare un lavoro. La plancia non
+                     scrive nulla da sola.</dd></div>
+            <div><dt>Lavoro</dt>
+                 <dd>Ciò che la factory esegue dopo un comando, dall'avvio al risultato.</dd></div>
+            <div><dt>Sessione</dt>
+                 <dd>La finestra di Claude Code che esegue i comandi e scrive nel repository.</dd></div>
+            <div><dt>Fonte</dt>
+                 <dd>Il file o lo strumento da cui viene un dato. Ogni riquadro in «Fonti» ne
+                     nomina una.</dd></div>
+            <div><dt>Dato stantio</dt>
+                 <dd>Un dato che potrebbe essere cambiato: l'ultima lettura è fallita o la fonte
+                     non si aggiorna da parecchio.</dd></div>
+            <div><dt>Task</dt>
+                 <dd>Un'unità di lavoro del kanban (la lavagna dei compiti), con un codice tipo
+                     «TSK-123».</dd></div>
+            <div><dt>Prenotazione</dt>
+                 <dd>Con una prenotazione una sessione dichiara su cosa sta lavorando. Serve a
+                     far vedere le altre sessioni, non a bloccarle.</dd></div>
+            <div><dt>Pubblicare</dt>
+                 <dd>Mandare le modifiche al repository condiviso. Il lavoro delle altre sessioni
+                     si vede solo dopo che lo hanno pubblicato.</dd></div>
+            <div><dt>Pattern factory</dt>
+                 <dd>La versione delle regole della factory. «Divergente» vuol dire diversa da
+                     quella attesa da questa plancia.</dd></div>
+            <div><dt>Compartimento</dt>
+                 <dd>Una delle cinque parti della plancia, scelte dalla navigazione: Plancia,
+                     Grafo della wiki, Flusso degli agenti, Stato dei dati, Reparti.</dd></div>
+          </dl>
+        </section>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Gli altri compartimenti: il contenitore `#pannello-<id>` e' la griglia dei pannelli,
+       riempita dal modulo `vista/pannelli/<id>.js`. Finche' il modulo non c'e', il
+       compartimento lo dice con una frase invece di restare vuoto. -->
+  <section class="cmpt" id="cp-grafo-wiki" data-comp-id="grafo-wiki" aria-labelledby="h-grafo-wiki" hidden>
+    <h2 id="h-grafo-wiki" tabindex="-1">Grafo della wiki</h2>
+    <p class="cmpt-vuoto">Questo compartimento non mostra ancora dati in questa versione della plancia.</p>
+    <div class="pannelli" data-c="wiki" id="pannello-grafo"></div>
+  </section>
+
+  <section class="cmpt" id="cp-flusso-agenti" data-comp-id="flusso-agenti" aria-labelledby="h-flusso-agenti" hidden>
+    <h2 id="h-flusso-agenti" tabindex="-1">Flusso degli agenti</h2>
+    <p class="cmpt-vuoto">Questo compartimento non mostra ancora dati in questa versione della plancia.</p>
+    <div class="pannelli" data-c="flusso" id="pannello-flusso"></div>
+  </section>
+
+  <section class="cmpt" id="cp-stato-dati" data-comp-id="stato-dati" aria-labelledby="h-stato-dati" hidden>
+    <h2 id="h-stato-dati" tabindex="-1">Stato dei dati</h2>
+    <p class="cmpt-vuoto">Questo compartimento non mostra ancora dati in questa versione della plancia: lo stato delle fonti è per ora nella Plancia, sezione «Fonti».</p>
+    <div class="pannelli" data-c="stato" id="pannello-stato"></div>
+  </section>
+
+  <section class="cmpt" id="cp-reparti" data-comp-id="reparti" aria-labelledby="h-reparti" hidden>
+    <h2 id="h-reparti" tabindex="-1">Reparti</h2>
+    <p class="cmpt-vuoto">Questo compartimento non mostra ancora dati in questa versione della plancia.</p>
+    <div class="pannelli" data-c="reparti" id="pannello-reparti"></div>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <p id="aggiornamento">—</p>
+  <button type="button" id="ricarica">Aggiorna adesso</button>
+</footer>
+
+</div>
+
+<!-- La conferma DESCRIVE la conseguenza. E' un dialogo nella pagina e non un
+     `confirm()` del browser, perche' deve essere leggibile da una tecnologia assistiva
+     e navigabile da tastiera. Sta FUORI da `main`: mentre e' aperto il resto della pagina
+     e' `inert`, e un dialogo dentro un contenitore inerte sarebbe inerte anche lui.
+     La conseguenza e' letta una volta sola, dal nome/descrizione del dialogo: non va
+     ripetuta in una regione live. -->
+<div id="conferma" class="conferma" role="alertdialog" aria-modal="true"
+     aria-labelledby="conferma-titolo" aria-describedby="conferma-testo" hidden>
+  <h3 id="conferma-titolo">Serve una conferma</h3>
+  <p id="conferma-testo"></p>
+  <div class="pulsantiera">
+    <button type="button" id="conferma-no">Annulla</button>
+    <button type="button" id="conferma-si" class="primario">Procedi</button>
+  </div>
+</div>
+
+<script type="module" src="/vista/guscio.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

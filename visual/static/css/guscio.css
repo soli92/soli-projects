@@ -1,0 +1,160 @@
+/* Guscio della plancia: barra, navigazione dei compartimenti, cassetto, pannelli.
+
+   Due impaginazioni, decise da larghezza E altezza della finestra:
+   - sotto 64 rem di larghezza (o sotto 35 rem di altezza) la pagina scorre: barra in alto,
+     ferma, e i compartimenti si scelgono da un cassetto laterale modale;
+   - da 64 rem di larghezza e 35 rem di altezza la plancia e' un'applicazione a schermo intero:
+     navigazione in una colonna a sinistra, pannelli affiancati con scorrimento proprio
+     (due colonne, tre da 100 rem), e la pagina non scorre.
+   I numeri di colonna sono per compartimento (`data-c`), le aree per pannello (`data-p`). */
+
+:root { --pad: clamp(.75rem, 3vw, 1.5rem); --barra-h: 3rem; }
+/* La barra in alto e' ferma: un elemento raggiunto col Tab non deve finirle sotto. */
+html { scroll-padding-top: calc(var(--barra-h) + .75rem); }
+
+/* ── Barra ─────────────────────────────────────────────────────────────── */
+
+.barra { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: .5rem;
+         min-height: 2.75rem; padding: .2rem var(--pad); background: var(--fondo);
+         border-bottom: 1px solid var(--bordo); }
+.titolo { margin: 0; font-size: 1.05rem; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.barra-canale { margin-inline-start: auto; }
+.barra-canale:empty { display: none; }
+
+/* Il pulsante dice la sua funzione e, sotto, il compartimento aperto. */
+.nav-btn { gap: .4rem; padding-block: .2rem; flex: none; }
+.nb-ico { font-size: 1.1rem; }
+.nb-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; text-align: left; }
+.nb-l { font-weight: 600; font-size: .82rem; }
+.nb-c { font-size: .72rem; color: var(--tenue); font-weight: 400; }
+
+/* Sul telefono il titolo resta per le tecnologie assistive ma non ruba la riga al pulsante. */
+@media (max-width: 35rem) {
+  .titolo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Finestra molto bassa (zoom forte, telefono orizzontale): la barra non resta ferma. */
+@media (max-height: 23rem) {
+  .barra { position: static; }
+  html { scroll-padding-top: 0; }
+}
+
+/* ── Navigazione e cassetto ───────────────────────────────────────────── */
+
+.nav-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+.nav-ul a { display: flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem;
+            padding: .3rem .8rem; color: var(--testo); text-decoration: none; font-weight: 500;
+            border-radius: .4rem; border-inline-start: 4px solid transparent; }
+.nav-ul a:hover { background: var(--pannello); text-decoration: underline; }
+/* La voce corrente si distingue per peso, bordo e sfondo, non per il solo colore. */
+.nav-ul a[aria-current="page"] { font-weight: 800; background: var(--pannello);
+                                 border-inline-start-color: var(--testo); }
+.nav-preferenze:empty { display: none; }
+.nav-preferenze { margin-top: .75rem; }
+
+/* Sotto i 64 rem: cassetto fisso a sinistra, chiuso fuori dallo schermo e fuori dal Tab
+   (`visibility: hidden`). Aperto, e' sopra un velo che copre e scurisce il resto. */
+.nav { position: fixed; left: 0; top: 0; bottom: 0; width: min(17rem, 85vw); z-index: 60;
+       padding: 1rem .5rem; overflow: auto; background: var(--fondo);
+       border-inline-end: 3px solid var(--bordo-forte); transform: translateX(-105%); visibility: hidden; }
+.barra.aperta .nav { transform: none; visibility: visible; }
+.nav-chiudi { display: flex; width: 100%; margin-bottom: .5rem; }
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .6); }
+/* Con il cassetto aperto la rotella non scorre la pagina dietro. */
+html.nav-aperto, html.nav-aperto body { overflow: hidden; }
+
+/* ── Compartimenti e pannelli ─────────────────────────────────────────── */
+
+main { padding: var(--pad); }
+.cmpt > h2 { font-size: 1.2rem; margin-bottom: .75rem; }
+.cmpt-vuoto { color: var(--tenue); }
+.cmpt-vuoto:has(+ .pannelli:not(:empty)) { display: none; }
+
+.pannelli { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+/* `position: relative`: un elemento posizionato dentro il pannello (il testo per i soli lettori
+   di schermo, per esempio) resta nel pannello e non allunga la pagina che non deve scorrere. */
+.pannello { position: relative; min-width: 0; border: 1px solid var(--bordo); border-radius: .5rem;
+            padding: .75rem; background: var(--fondo); }
+
+[data-p="lat"] { grid-area: lat; } [data-p="res"] { grid-area: res; } [data-p="com"] { grid-area: com; }
+[data-p="map"] { grid-area: map; } [data-p="pag"] { grid-area: pag; } [data-p="flu"] { grid-area: flu; }
+[data-p="fdia"] { grid-area: fdia; } [data-p="flis"] { grid-area: flis; }
+[data-p="sfonti"] { grid-area: sf; } [data-p="slett"] { grid-area: sl; }
+[data-p="rep"] { grid-area: rep; }
+
+/* Una colonna: l'ordine di lettura e' l'ordine del documento. */
+.pannelli[data-c="plancia"] { grid-template-areas: "lat" "res" "com"; }
+.pannelli[data-c="wiki"] { grid-template-areas: "map" "pag" "flu"; }
+.pannelli[data-c="flusso"] { grid-template-areas: "fdia" "flis"; }
+.pannelli[data-c="stato"] { grid-template-areas: "sf" "sl"; }
+.pannelli[data-c="reparti"] { grid-template-areas: "rep"; }
+
+@media (max-width: 30rem) {
+  main { padding: .5rem; }
+  .pannello { padding: .5rem; }
+}
+
+/* Da 48 rem, pagina che scorre a due colonne. La Plancia tiene «lat» sopra «com» a sinistra e
+   «res» a destra su due righe: ordine visivo = ordine del Tab (lat, res, com). La mappa del
+   grafo occupa l'intera larghezza: da 768 px in su il grafo si mostra come mappa. */
+@media (min-width: 48rem) {
+  .pannelli[data-c="plancia"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+                                grid-template-areas: "lat res" "com res"; align-items: start; }
+  .pannelli[data-c="wiki"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                             grid-template-areas: "map map" "pag flu"; align-items: start; }
+  .pannelli[data-c="flusso"] { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+                               grid-template-areas: "fdia flis"; align-items: start; }
+  .pannelli[data-c="stato"] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+                              grid-template-areas: "sf sl"; align-items: start; }
+}
+
+/* ── Applicazione a schermo intero ────────────────────────────────────── */
+
+@media (min-width: 64rem) and (min-height: 35rem) {
+  html, body { height: 100%; overflow: hidden; }
+  html { scroll-padding-top: 0; }
+  body { display: flex; flex-direction: column; }
+  .app { flex: 1; min-height: 0; display: grid;
+         grid-template-columns: 13.5rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+         grid-template-areas: "barra main" "barra pie"; }
+
+  .barra { grid-area: barra; position: static; flex-direction: column; align-items: stretch; gap: .9rem;
+           padding: 1rem .6rem; border-bottom: 0; border-inline-end: 1px solid var(--bordo); overflow: auto; }
+  .titolo { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+            white-space: normal; font-size: 1.1rem; }
+  .barra-canale { margin-inline-start: 0; align-self: start; }
+  .nav-btn, .nav-chiudi, .scrim { display: none; }
+  .nav { position: static; transform: none; visibility: visible; width: auto; padding: 0; border: 0;
+         z-index: auto; overflow: visible; background: none; }
+
+  main { grid-area: main; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: .75rem; }
+  main > .avvertenza { flex: none; margin: 0 0 .5rem; }
+  .cmpt:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .cmpt > h2 { flex: none; margin-bottom: .4rem; }
+  .pannelli { flex: 1; min-height: 0; gap: .75rem; align-items: stretch; }
+  .pannello { overflow: auto; min-height: 0; }
+  .pie { grid-area: pie; padding: .35rem .75rem; }
+
+  .pannelli[data-c="plancia"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+                                grid-template-areas: "lat res" "com res";
+                                grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .pannelli[data-c="wiki"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                             grid-template-areas: "map map" "pag flu";
+                             grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; }
+  .pannelli[data-c="flusso"] { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .pannelli[data-c="stato"] { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .pannelli[data-c="reparti"] { grid-template-rows: minmax(0, 1fr); }
+}
+
+@media (min-width: 100rem) and (min-height: 35rem) {
+  .app { grid-template-columns: 15rem minmax(0, 1fr); }
+  .pannelli[data-c="plancia"] { grid-template-columns: minmax(14rem, .8fr) minmax(0, 1.5fr) minmax(0, 1.1fr);
+                                grid-template-areas: "lat res com"; grid-template-rows: minmax(0, 1fr); }
+  .pannelli[data-c="wiki"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+                             grid-template-areas: "map pag" "map flu";
+                             grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .nav-ul a[aria-current="page"] { border-inline-start: 4px solid CanvasText; }
+  .scrim { background: Canvas; opacity: .8; }
+}

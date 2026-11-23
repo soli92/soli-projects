@@ -1,0 +1,20 @@
+/* Segnale ai bordi dei pannelli che scorrono, nell'applicazione a schermo intero.
+
+   Ombra in basso quando sotto c'e' altro, in alto dopo aver scorso; a fine corsa e nei pannelli
+   che non scorrono non c'e'. Sono due coppie di sfondi: le coperture (`local`) scorrono col
+   contenuto e nascondono l'ombra quando si arriva al bordo, le ombre (`scroll`) restano ferme.
+   Stanno sotto il testo, non sopra. */
+
+:root { --ombra: color-mix(in srgb, var(--testo) 34%, transparent); }
+
+@media (min-width: 64rem) and (min-height: 35rem) {
+  .pannello {
+    background:
+      linear-gradient(var(--fondo) 30%, transparent) 0 0 / 100% 2.5rem local no-repeat,
+      linear-gradient(transparent, var(--fondo) 70%) 0 100% / 100% 2.5rem local no-repeat,
+      linear-gradient(to bottom, var(--ombra), transparent) 0 0 / 100% .9rem scroll no-repeat,
+      linear-gradient(to top, var(--ombra), transparent) 0 100% / 100% .9rem scroll no-repeat,
+      var(--fondo);
+  }
+  .pannello[tabindex="0"]:focus-visible { outline-offset: -3px; }
+}
