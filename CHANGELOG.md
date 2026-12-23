@@ -21,6 +21,10 @@ Nessun conflitto; tutte le nuove capability restano spente.
   `tools/migration/test`, che rompevano type-check, lint e build dell'hub.
 - `.gitignore`: voci del master ed eccezione per il bundle `visual/static/dist/`.
 
+### Removed
+
+- `voice/wake_word_samples/` non è più versionata: i campioni sono locali di ogni macchina (gitignored).
+
 ### Notes
 
 - Adapter Cursor riallineato ai template del master v2.52 (contratto Cursor 2.42): 124 file nuovi,
