@@ -26,7 +26,10 @@ Nessun conflitto; tutte le nuove capability restano spente.
 - Adapter Cursor riallineato ai template del master v2.52 (contratto Cursor 2.42): 124 file nuovi,
   36 aggiornati; skill spostate da `.cursor/skills/` a `.cursor/rules/skills/`. Le regole locali sono
   raccolte in `.cursor/rules/factory-contract.mdc`; 6 skill senza template restano al testo precedente.
-- Hook di `.claude/settings.json` del master non installati.
+- Hook di Claude Code in `.claude/settings.json`: token ledger, raccolta token a fine sessione, eventi dei
+  sub-agent (flag `analytics.{token_ledger,dogfooding,subagent_hook}` accesi). Dati solo locali, in
+  `analytics/events/` (gitignored). `/session-start` automatico registrato ma spento. Non ripresi dal master:
+  hook `suggest-next.py` (non riceve il comando eseguito) e blocco `env` (forza il modello dei sub-agent).
 
 ## [v2.42.0] — 2026-09-08
 
