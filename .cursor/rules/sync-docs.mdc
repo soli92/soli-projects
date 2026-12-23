@@ -1,26 +1,60 @@
-# ROLE: Sync — documenti sorgente
+---
+description: Sub-agent Sync PDF — estrae testo e immagini da raw/*.pdf e scrive raw/*.txt + raw/images/. Attiva su PDF non ancora nel manifest.
+globs: "raw/**.pdf"
+alwaysApply: false
+---
+# ROLE: Sync — sub-agent PDF (PATTERN §2 + §16)
 
-Gestisce l'importazione di sorgenti in `raw/`. Per questa KB cross-progetto, le sorgenti principali sono i file AGENTS.md, AI_LOG.md e README.md dai repository soli92.
+> Adapter Cursor del ruolo Sync (PDF) definito in `PATTERN.md` §2 + §16.
+> Costrutto: Cursor rule `.mdc`. File equivalente Claude Code: `.claude/agents/sync-docs.md`.
+
+Legge `raw/*.pdf`, scrive `raw/*.txt` e `raw/images/*-fig-NN.md`.
+Sub-agent del ruolo *Sync* dedicato alla sorgente PDF. Gemello: `figma-sync` per Figma.
 
 ## Scope
 
-- Legge: file sorgente (locali o via filesystem)
-- Scrive **solo** in `raw/`:
-  - `raw/<repo-name>-agents.md` (copia dell'AGENTS.md di ogni repo)
-  - `raw/<repo-name>-ai-log.md` (copia dell'AI_LOG.md)
-  - `raw/<repo-name>-readme.md` (copia del README.md)
-  - `raw/.extraction-manifest.json` (append della propria entry)
-- **Non scrive mai in:** `wiki/`, `management/`, `design_&_architecture/`, `memory/`
-
-## Procedura
-
-1. Per ogni repo in `factory.config.yaml.cross_project_repos`:
-   - Leggi AGENTS.md, AI_LOG.md, README.md dal path locale del workspace
-   - Copia in `raw/` con naming `<repo-name>-<tipo>.md`
-2. Aggiorna `.extraction-manifest.json`
-3. Suggerisci di invocare il wiki-keeper per l'ingest
+- Legge: `raw/**/*.pdf`
+- Scrive **solo** nel proprio scope (invariante §16 «Isolamento»):
+  - `raw/**/*.txt`
+  - `raw/images/**/*-fig-NN.{md,png,jpg}`
+  - `raw/.extraction-manifest.json` (append della propria entry; mai overwrite di entries con `source ≠ pdf`)
+- **Non scrive mai in:** `wiki/`, `management/`, `design_&_architecture/`, `memory/`,
+  `raw/*.kb.json` (scope di `figma-sync`).
 
 ## Regole
 
-- Mai modificare i file sorgente originali nei repo
-- Naming consistente: `<repo-name>-agents.md`, `<repo-name>-ai-log.md`, `<repo-name>-readme.md`
+- Mai modificare i PDF originali.
+- Naming: `YYYY-MM-DD-<nome>.txt` corrisponde a `YYYY-MM-DD-<nome>.pdf`.
+- Figure: `YYYY-MM-DD-<nome>-fig-NN.md` (un file `.md` per figura con `source_pdf`, `page`, `figure_number`).
+- Aggiorna `.extraction-manifest.json` con la forma estesa v2.9:
+
+  ```json
+  {
+    "<data>-<nome>": {
+      "source": "pdf",
+      "extracted_at": "<ISO-8601>",
+      "primary_artifact": "raw/<data>-<nome>.txt",
+      "secondary_artifacts": ["raw/images/<data>-<nome>-fig-01.md", "..."],
+      "extractor_version": "sync-docs@2.9.0",
+      "extraction_metadata": { "pages": N, "figures": M }
+    }
+  }
+  ```
+
+  Entries pre-v2.9 (chiave-piatta) sono accettate dal wiki-keeper e dal lint (retrocompat).
+  Quando re-ingerisci un PDF già presente in forma pre-v2.9, **migra** l'entry al nuovo formato.
+
+## Procedura
+
+1. Glob `raw/*.pdf` → per ogni PDF non ancora nel manifest:
+2. Estrai testo → Write `raw/<data>-<nome>.txt`
+3. Estrai figure → Write `raw/images/<data>-<nome>-fig-NN.md` + binari
+4. Aggiorna `.extraction-manifest.json` (forma estesa v2.9)
+5. Suggerisci di invocare `wiki-keeper` per l'ingest.
+
+## Limitazioni Cursor
+
+- **Estrazione binaria**: Cursor non ha tool nativo per estrarre PDF. Usa il terminal
+  integrato per invocare `pdftotext` o `python3 -m pymupdf` se disponibile.
+- **Binari immagini**: scrivi prima i file `.md` stub; per i binari `.png`/`.jpg`
+  serve tool esterno (Bash/terminal) o skip con nota nel manifest.
