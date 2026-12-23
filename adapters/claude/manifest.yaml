@@ -1,0 +1,76 @@
+# Claude Code adapter manifest (PATTERN §12.1)
+# Reference implementation — source of truth for agent/skill/command files is
+# the meta-framework `.claude/` tree at repo root (not duplicated under adapters/claude/).
+
+adapter_name: claude
+adapter_folder: .claude
+runtime: claude-code
+runtime_version_min: "1.0"
+maturity: full
+contract_version: "2.52"
+role_profile: writer
+
+orchestration:
+  profile: native
+  features:
+    local_fs_read: true
+    local_fs_write: true
+    subagent_fanout: true
+    parallel_dispatch: true
+    hooks: true
+    mcp: true
+    shell: true
+  notes: |
+    Agent tool + multi-tool-per-response. Stop hooks for Token Ledger / suggest-next.
+    Canonical deterministic tools live in repo-root `tools/` (not `.claude/tools/`).
+
+mappings:
+  agent:
+    pattern_concept: "Agente specializzato (PATTERN §2 ruoli)"
+    runtime_construct: "Claude Code sub-agent markdown"
+    file_path_template: ".claude/agents/{name}.md"
+    invocation: "Agent(subagent_type=<name>) or Task tool"
+  skill:
+    pattern_concept: "Procedura riusabile (thin agents, fat skills)"
+    runtime_construct: "Skill markdown in .claude/skills/"
+    file_path_template: ".claude/skills/{name}.md"
+    invocation: "Referenced from agents / auto-discovered by Claude Code"
+  command:
+    pattern_concept: "Slash command"
+    runtime_construct: "Command markdown in .claude/commands/"
+    file_path_template: ".claude/commands/{name}.md"
+    invocation: "/{name} <args>"
+  tool_read:
+    pattern_concept: "Lettura file"
+    runtime_construct: "Read"
+  tool_write:
+    pattern_concept: "Scrittura file"
+    runtime_construct: "Write / Edit"
+  tool_glob:
+    pattern_concept: "Glob filesystem"
+    runtime_construct: "Glob"
+  tool_bash:
+    pattern_concept: "Shell access"
+    runtime_construct: "Bash"
+  subagent_fanout:
+    pattern_concept: "Sub-agent fan-out"
+    runtime_construct: "Agent(subagent_type=...) parallel"
+    supported: true
+
+templates:
+  note: "Templates = live `.claude/` tree at meta-framework root. Bootstrap copies from there."
+
+runtime_overrides:
+  parallel_dispatch:
+    supported: true
+  subagent_fanout:
+    supported: true
+  append_only_log:
+    supported: true
+
+tools_canonical_path: tools/
+
+notes: |
+  Claude Code is the reference adapter. Every other adapter translates from `.claude/`
+  using its own mappings. Deterministic scripts must be invoked as `tools/...`
+  (see tools/README.md). `.claude/tools/` is a compatibility shim only.

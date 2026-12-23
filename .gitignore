@@ -7,6 +7,8 @@ node_modules/
 .next/
 out/
 dist/
+# Prebuilt factory dashboard bundle (served by visual/server.py)
+!visual/static/dist/
 build/
 
 # Environment variables — NEVER commit secrets
@@ -62,3 +64,57 @@ analytics/events/
 .claude/worktrees/
 __pycache__/
 *.pyc
+
+# --- voci aggiunte da factory-upgrade (pattern 2.52), dal .gitignore del master ---
+.pytest_cache/
+.graphify-state/
+code_quality/reports/*-visual-iter-*/
+.factory-runners/
+code_quality/reports/*-a11y-iter-*/
+code_quality/reports/_adhoc/a11y-*/
+code_quality/reports/*-uxui-review-iter-*/
+code_quality/reports/*-uxui-design-iter-*/
+code_quality/reports/_adhoc/uxui-review-*/
+code_quality/reports/_adhoc/uxui-design-*/
+code_quality/reports/*-functional-iter-*/trace/
+.wiki-search/
+.ctags-state/
+.code-search/
+.fleet-health/
+voice/wake_word_samples/
+node_modules
+.env.voice-local
+.kanban-trial/
+memory/gaps-open.md
+memory/auto-launch-seen.yaml
+memory/active-sessions.yaml.tmp
+deliverables/coordinamento/report-pm/
+.claude/settings.local.json
+analytics/alerts/
+analytics/plancia-accessi-*.jsonl
+deliverables/doc-tecnica/
+deliverables/doc-funzionale/
+deliverables/digest/
+deliverables/grafo/
+memory/promemoria-visti.yaml
+memory/onboarding-visti.yaml
+code_quality/cypress/*/run-*/*
+!code_quality/cypress/*/run-*/esito.md
+.env.db
+.db-access-state/
+deliverables/db-access/
+tools/db/db-targets.yaml
+.log-access-state/
+tools/logs/certs/
+tools/logs/log-targets.yaml
+.env.object-storage
+.object-storage-state/
+deliverables/object-storage-access/
+tools/object_storage/storage-targets.yaml
+tools/object_storage/certs/
+memory/active-sessions.yaml
+memory/active-sessions.yaml.lock
+security/reports/
+*.proxy.local.ts
+~$*
+.factory-cache/

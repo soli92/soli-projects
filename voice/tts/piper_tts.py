@@ -18,17 +18,30 @@ import numpy as np
 from voice.tts.base import TTSBase
 
 
+def import_piper():
+    """Return the piper module: 'piper_tts' (piper-tts >= 1.9) or the legacy 'piper'.
+
+    piper-tts 1.9 renamed the package; 'import piper' still works with a
+    DeprecationWarning and will stop working in piper 2.0.
+    """
+    try:
+        import piper_tts
+        return piper_tts
+    except ImportError:
+        import piper
+        return piper
+
+
 _DOWNLOAD_HINT = (
-    "Scarica il modello piper-tts italiano da:\n"
+    "Download the Italian piper-tts model from:\n"
     "  https://huggingface.co/rhasspy/piper-voices/tree/main/it/it_IT\n"
-    "Esempio (modello riccardo medium):\n"
+    "Example (paola medium model):\n"
     "  wget https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-    "it/it_IT/riccardo/medium/it_IT-riccardo-medium.onnx\n"
+    "it/it_IT/paola/medium/it_IT-paola-medium.onnx\n"
     "  wget https://huggingface.co/rhasspy/piper-voices/resolve/main/"
-    "it/it_IT/riccardo/medium/it_IT-riccardo-medium.onnx.json\n"
-    "Poi instanzia:\n"
-    "  PiperTTS(voice='it_IT-riccardo-medium', model_dir='<directory>')\n"
-    "oppure imposta la variabile d'ambiente PIPER_MODEL_DIR."
+    "it/it_IT/paola/medium/it_IT-paola-medium.onnx.json\n"
+    "Then write the voice and folder in .env.voice-local at the root of the factory\n"
+    "(PIPER_VOICE, PIPER_MODEL_DIR; template in .env.voice-local.example)."
 )
 
 
@@ -41,7 +54,7 @@ class PiperTTS(TTSBase):
 
     Args:
         voice: Voice model name (without '.onnx' extension).
-               Default: 'it_IT-riccardo-medium'.
+               Default: 'it_IT-paola-medium'.
         model_dir: Directory containing <voice>.onnx (and <voice>.onnx.json).
                    If None, uses the PIPER_MODEL_DIR environment variable;
                    if that is also unset, uses the current directory.
@@ -56,18 +69,18 @@ class PiperTTS(TTSBase):
 
     def __init__(
         self,
-        voice: str = "it_IT-riccardo-medium",
+        voice: str = "it_IT-paola-medium",
         model_dir: Optional[str] = None,
     ) -> None:
         # Lazy import — not at module level to avoid ImportError on environments
         # without extras[voice]. Raised with a clear message if missing.
         try:
-            import piper  # noqa: F401 — verify package presence
+            import_piper()  # verify package presence
         except ImportError as exc:
             raise ImportError(
-                "Il pacchetto piper-tts non e' installato.\n"
-                "Installa con: pip install 'soli-multi-agents-factory[voice]'\n"
-                "o direttamente: pip install piper-tts"
+                "The piper-tts package is not installed.\n"
+                "Install with: pip install 'soli-multi-agents-factory[voice]'\n"
+                "or directly: pip install piper-tts"
             ) from exc
 
         self._voice_name = voice
@@ -82,12 +95,12 @@ class PiperTTS(TTSBase):
         Raises:
             FileNotFoundError: with download hint if the .onnx file is missing.
         """
-        import piper
+        piper = import_piper()
 
         model_path = self._model_dir / f"{self._voice_name}.onnx"
         if not model_path.exists():
             raise FileNotFoundError(
-                f"Modello piper-tts non trovato: {model_path}\n"
+                f"piper-tts model not found: {model_path}\n"
                 f"{_DOWNLOAD_HINT}"
             )
         return piper.PiperVoice.load(str(model_path))
