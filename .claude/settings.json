@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/analytics/show-session-tokens.py\" --from-hook 2>/dev/null | python3 -c 'import json,sys; t=sys.stdin.read().strip(); t and print(json.dumps({\"systemMessage\": t}))' || true",
+            "timeout": 5,
+            "statusMessage": "Token ledger"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/session/auto_start_hook.py\" || true",
+            "timeout": 10,
+            "statusMessage": "Session start (opt-in)"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 tools/analytics/harvest-session-tokens.py --from-hook >/dev/null 2>&1 || true",
+            "timeout": 30,
+            "statusMessage": "Analytics: token usage"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/analytics/hook_subagenti.py\" || true",
+            "timeout": 10,
+            "statusMessage": "Analytics: subagent start"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/analytics/hook_subagenti.py\" || true",
+            "timeout": 10,
+            "statusMessage": "Analytics: subagent stop"
+          }
+        ]
+      }
+    ]
+  }
+}
