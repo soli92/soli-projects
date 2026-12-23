@@ -111,3 +111,7 @@ created: 2026-05-25
 - Verified: wiki/runbooks/deploy-vercel.md (già completo — TSK-034 marcato done senza modifiche)
 - Kanban: TSK-028/029/033/034/035/036 → done; US-010/011/012 → in-progress
 - Notes: audit CI ispezionati 11 repo locali (soli-prof, soli-agent, solids, soli-platform, soli-dm-fe, soli-dm-be, casa-mia-be, pippify, soli-boy, soli-projects, soli-dm-be); 4 repo non verificabili localmente (soli-dome, koollector, bachelor-party-claudiano, casa-mia-fe). Gap critici: soli-dm-be e casa-mia-be senza CI gate. Nota: soli-boy usa actions@v6 anziché @v4 (divergenza da template standard).
+
+## 2026-12-23 — Upgrade factory v2.42 → v2.52
+- Updated: PATTERN.md (indice + 4 moduli), factory.config.yaml, .claude/, tools/, voice/, visual/, schemas/, AGENTS.md, README.md, CHANGELOG.md
+- Notes: upgrade dal tag v2.52.0 del master, 0 conflitti, nuove capability spente; `.cursor/` non riallineato. Dettaglio in CHANGELOG.md

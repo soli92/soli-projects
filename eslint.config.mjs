@@ -3,7 +3,8 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
 
 export default [
   {
-    ignores: ["node_modules/**", ".next/**"],
+    // visual/ and tools/migration/test/ are factory-owned (own toolchain, fixtures).
+    ignores: ["node_modules/**", ".next/**", "visual/**", "tools/migration/test/**"],
   },
   {
     files: ["**/*.{js,mjs,cjs,ts,tsx}"],

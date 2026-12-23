@@ -1,8 +1,8 @@
 # AGENTS.md — Operative Context for AI Assistants
 
-**Updated:** 2026-06-10
+**Updated:** 2026-12-23
 
-**Soli Projects** is a Next.js 16 web app for cross-project management of soli92 repositories, with a dedicated Claude AI agent **and a centralized LLM Wiki knowledge base** (pattern llm-wiki++ **v2.20** from soli-multi-agents-factory). It has a **dual nature**: a cross-project KB *and* a full-stack application that the factory develops itself (topology `full-stack-agents`, `code_path: "."`). This document describes architecture, conventions, and operative context for AI assistants (Cursor, Soli Agent, others).
+**Soli Projects** is a Next.js 16 web app for cross-project management of soli92 repositories, with a dedicated Claude AI agent **and a centralized LLM Wiki knowledge base** (pattern llm-wiki++ **v2.52** from soli-multi-agents-factory). It has a **dual nature**: a cross-project KB *and* a full-stack application that the factory develops itself (topology `full-stack-agents`, `code_path: "."`). This document describes architecture, conventions, and operative context for AI assistants (Cursor, Soli Agent, others).
 
 ## Project overview
 
@@ -19,7 +19,7 @@ A **personal portfolio + AI copilot + centralized knowledge base** that aggregat
 | **Database** | Supabase — shared project with soli-prof, **dedicated tables** (no prefix; soli-prof uses `rag_*` namespace) |
 | **Deployment** | Vercel (auto-deploy from `main`) |
 | **Testing** | Vitest 3 (jsdom) + Playwright (E2E Chromium) |
-| **KB Pattern** | llm-wiki++ **v2.20** (full-stack-agents topology, Cursor adapter) |
+| **KB Pattern** | llm-wiki++ **v2.52** (full-stack-agents topology, Cursor + Claude Code adapters) |
 
 ### GitHub Repo
 - **Owner**: soli92
@@ -90,7 +90,7 @@ soli-projects/
 │   ├── episodic/                 # Run records
 │   ├── semantic/                 # Fatti consolidati
 │   └── procedural/              # Playbook riutilizzabili
-├── PATTERN.md                    # Contratto universale agent-agnostic (v2.20)
+├── PATTERN.md                    # Contratto universale agent-agnostic (v2.52)
 ├── factory.config.yaml           # Config: topology (full-stack-agents), code_path, vcs, routing, scheduler
 ├── adapters/cursor/manifest.yaml # Registro adapter (multi-adapter v2.13)
 ├── .cursor/
@@ -144,11 +144,11 @@ soli-projects/
 
 ---
 
-## LLM Wiki KB (llm-wiki++ v2.20)
+## LLM Wiki KB (llm-wiki++ v2.52)
 
 ### Pattern
 
-Il repo segue il pattern **llm-wiki++** v2.20 (da [soli-multi-agents-factory](https://github.com/soli92/soli-multi-agents-factory)). Il contratto universale è in `PATTERN.md`; la configurazione in `factory.config.yaml`.
+Il repo segue il pattern **llm-wiki++** v2.52 (da [soli-multi-agents-factory](https://github.com/soli92/soli-multi-agents-factory)). Il contratto universale è in `PATTERN.md`; la configurazione in `factory.config.yaml`.
 
 ### Topology: full-stack-agents
 
@@ -170,6 +170,12 @@ I dev-agent rispettano scope di scrittura chiusi: `be-dev` → lib/** + server a
 ### Adapter Cursor
 
 I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.cursor/skills/` (procedure). Vedi `.cursor/rules/factory-contract.mdc` per il mapping completo.
+
+### Adapter Claude Code
+
+Dalla v2.52 anche `.claude/{agents,skills,commands}/` contiene l'adapter completo (registrato in `factory.config.yaml#adapters`). Il contratto è diviso in `PATTERN.md` (indice, §0-§11) + `PATTERN-{integration,runtime,governance,capabilities}.md`. Elenco delle capability: `CAPABILITIES.md`. Le unità `.cursor/` restano personalizzate e non sono state riallineate ai template v2.52.
+
+I moduli `visual/`, `voice/`, `vendor/`, `schemas/` e `tools/` appartengono alla factory: `visual/web` e `tools/migration/test` sono esclusi da type-check e lint dell'hub.
 
 ### Operazioni principali
 
@@ -274,7 +280,7 @@ npm run test:e2e:headed  # Playwright E2E with visible browser
 
 | File | Purpose |
 |------|---------|
-| `PATTERN.md` | Contratto universale agent-agnostic v2.20 |
+| `PATTERN.md` | Contratto universale agent-agnostic v2.52 |
 | `factory.config.yaml` | Config factory: topology (full-stack-agents), code_path, vcs, routing, scheduler |
 | `wiki/index.md` | Overview KB + navigazione |
 | `wiki/log.md` | Operation log (append-only) |

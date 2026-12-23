@@ -22,13 +22,22 @@ No-op behavior (US-146 AC2):
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Mapping, Optional
 
 # Allowed values for validated fields
 _VALID_PHASES: frozenset[int] = frozenset({1, 2, 3, 4})
 _VALID_LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING"})
+
+DEFAULT_TTS_VOICE = "it_IT-paola-medium"
+
+# Per-machine TTS settings (which voice is downloaded, and where) live outside the
+# shared factory.config.yaml: a gitignored KEY=VALUE file at the factory root.
+LOCAL_ENV_FILE = ".env.voice-local"
+ENV_VOICE = "PIPER_VOICE"
+ENV_MODEL_DIR = "PIPER_MODEL_DIR"
 
 
 # ---------------------------------------------------------------------------
@@ -64,15 +73,16 @@ class STTConfig:
 class TTSConfig:
     """Text-To-Speech configuration (piper-tts)."""
     provider: str = "piper-tts"
-    voice: str = "it_IT-riccardo-medium"
-    model_dir: Optional[str] = None  # override PIPER_MODEL_DIR
+    # Default must exist in the rhasspy/piper-voices catalogue: riccardo ships only x_low.
+    voice: str = DEFAULT_TTS_VOICE
+    model_dir: Optional[str] = None  # per-machine values: see apply_local_overrides()
     playing_watchdog_s: int = 10     # Timeout to reset tts_playing flag on TTS error (US-166 AC6)
 
     @classmethod
     def from_dict(cls, d: dict) -> "TTSConfig":
         return cls(
             provider=str(d.get("provider", "piper-tts")),
-            voice=str(d.get("voice", "it_IT-riccardo-medium")),
+            voice=str(d.get("voice") or DEFAULT_TTS_VOICE),
             model_dir=d.get("model_dir") or None,
             playing_watchdog_s=int(d.get("playing_watchdog_s", 10)),
         )
@@ -148,6 +158,7 @@ class WakeWordConfig:
     listen_chunk_ms: int = 100         # audio chunk duration in continuous listen (ms)
     min_detections: int = 2            # consecutive positive chunks to confirm (debounce)
     filter_threshold: int = 3          # max Levenshtein distance for first-turn filter (US-156)
+    soglia_dtw: Optional[float] = None  # distanza DTW (TSK-1233); None = PROVISIONAL_DTW_THRESHOLD
 
     @classmethod
     def from_dict(cls, d: dict) -> "WakeWordConfig":
@@ -159,6 +170,7 @@ class WakeWordConfig:
             listen_chunk_ms=int(d.get("listen_chunk_ms", 100)),
             min_detections=int(d.get("min_detections", 2)),
             filter_threshold=int(d.get("filter_threshold", 3)),
+            soglia_dtw=None if d.get("soglia_dtw") is None else float(d["soglia_dtw"]),
         )
 
 
@@ -173,6 +185,44 @@ class CaptureConfig:
         return cls(
             onset_timeout_s=int(d.get("onset_timeout_s", 5)),
             max_duration_s=int(d.get("max_duration_s", 30)),
+        )
+
+
+DEFAULT_REVIEW_TRANSCRIPT_DIR = "~/.local/share/soli-voice/review/"
+
+
+@dataclass
+class ReviewConfig:
+    """Review mode (continuous listening + local transcript). Off by default: turn channel unchanged."""
+    enabled: bool = False
+    transcript_dir: str = DEFAULT_REVIEW_TRANSCRIPT_DIR  # must live outside any git repo
+    claude_bin: str = ""  # path of the `claude` executable; empty = look it up in PATH
+    modello: str = ""  # `claude -p` model for the extractor and navigation; empty = the CLI default
+    consent_phrase: str = ""  # notice spoken at startup; empty = FRASE_CONSENSO (TSK-1215)
+    blocco_minuti: float = 5  # minutes between two runs of the extractor (N)
+    pausa_blocco_s: float = 30  # seconds of pause after which the extractor starts without waiting for N (M)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "ReviewConfig":
+        enabled = d.get("enabled", False)
+        if not isinstance(enabled, bool):
+            raise TypeError(
+                f"voice_channel.review.enabled must be a bool, got: {type(enabled).__name__!r}"
+            )
+        def positive(key: str, default: float) -> float:
+            v = d.get(key, default)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+                raise ValueError(f"voice_channel.review.{key} must be a number > 0, got: {v!r}")
+            return v
+
+        return cls(
+            enabled=enabled,
+            blocco_minuti=positive("blocco_minuti", 5),
+            pausa_blocco_s=positive("pausa_blocco_s", 30),
+            transcript_dir=str(d.get("transcript_dir") or DEFAULT_REVIEW_TRANSCRIPT_DIR),
+            claude_bin=str(d.get("claude_bin") or ""),
+            modello=str(d.get("modello") or ""),
+            consent_phrase=str(d.get("consent_phrase") or "").strip(),
         )
 
 
@@ -215,8 +265,8 @@ class RuntimeConfig:
         provider = str(d.get("provider", "anthropic")).lower()
         if provider not in _VALID_RUNTIME_PROVIDERS:
             raise ValueError(
-                f"voice_channel.runtime.provider deve essere in "
-                f"{sorted(_VALID_RUNTIME_PROVIDERS)}, ricevuto: {provider!r}"
+                f"voice_channel.runtime.provider must be in "
+                f"{sorted(_VALID_RUNTIME_PROVIDERS)}, got: {provider!r}"
             )
         return cls(
             provider=provider,
@@ -266,6 +316,7 @@ class VoiceConfig:
     runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
     wake_word: WakeWordConfig = field(default_factory=WakeWordConfig)
     capture: CaptureConfig = field(default_factory=CaptureConfig)
+    review: ReviewConfig = field(default_factory=ReviewConfig)
     log_level: str = "INFO"
     # Optional PID file path (US-159 AC5).
     # None → DEFAULT_PID_PATH in voice/app.py (~/.local/share/soli-voice/voice.pid).
@@ -292,7 +343,7 @@ class VoiceConfig:
         enabled = vc.get("enabled", False)
         if not isinstance(enabled, bool):
             raise TypeError(
-                f"voice_channel.enabled deve essere bool, ricevuto: {type(enabled).__name__!r}"
+                f"voice_channel.enabled must be a bool, got: {type(enabled).__name__!r}"
             )
 
         # --- phase validation ---
@@ -301,21 +352,21 @@ class VoiceConfig:
             phase = int(phase_raw)
         except (TypeError, ValueError):
             raise ValueError(
-                f"voice_channel.phase deve essere intero in {sorted(_VALID_PHASES)}, "
-                f"ricevuto: {phase_raw!r}"
+                f"voice_channel.phase must be an integer in {sorted(_VALID_PHASES)}, "
+                f"got: {phase_raw!r}"
             )
         if phase not in _VALID_PHASES:
             raise ValueError(
-                f"voice_channel.phase deve essere in {sorted(_VALID_PHASES)}, "
-                f"ricevuto: {phase}"
+                f"voice_channel.phase must be in {sorted(_VALID_PHASES)}, "
+                f"got: {phase}"
             )
 
         # --- log_level validation (case-insensitive) ---
         log_level = str(vc.get("log_level", "INFO")).upper()
         if log_level not in _VALID_LOG_LEVELS:
             raise ValueError(
-                f"voice_channel.log_level deve essere in {sorted(_VALID_LOG_LEVELS)}, "
-                f"ricevuto: {log_level!r}"
+                f"voice_channel.log_level must be in {sorted(_VALID_LOG_LEVELS)}, "
+                f"got: {log_level!r}"
             )
 
         return cls(
@@ -330,6 +381,7 @@ class VoiceConfig:
             runtime=RuntimeConfig.from_dict(vc.get("runtime") or {}),
             wake_word=WakeWordConfig.from_dict(vc.get("wake_word") or {}),
             capture=CaptureConfig.from_dict(vc.get("capture") or {}),
+            review=ReviewConfig.from_dict(vc.get("review") or {}),
             log_level=log_level,
             pid_file_path=vc.get("pid_file_path", None),
         )
@@ -380,9 +432,64 @@ def load_config(path: Optional[str] = None) -> VoiceConfig:
         config_path = _find_factory_config()
 
     if config_path is None or not config_path.exists():
-        return VoiceConfig()
+        return apply_local_overrides(VoiceConfig(), None)
 
     with config_path.open("r", encoding="utf-8") as fh:
         raw = yaml.safe_load(fh) or {}
 
-    return VoiceConfig.from_factory_config(raw)
+    return apply_local_overrides(VoiceConfig.from_factory_config(raw), config_path.parent)
+
+
+def read_local_env(root: Optional[Path]) -> dict[str, str]:
+    """Parse <root>/.env.voice-local as KEY=VALUE lines; {} if absent or unreadable.
+
+    No shell interpretation: blank lines and '#' comments are skipped, a leading
+    'export ' and one pair of outer quotes are removed.
+    """
+    if root is None:
+        return {}
+    try:
+        text = (Path(root) / LOCAL_ENV_FILE).read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    values: dict[str, str] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].lstrip()
+        key, _, value = line.partition("=")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key.strip():
+            values[key.strip()] = value
+    return values
+
+
+def apply_local_overrides(
+    cfg: VoiceConfig,
+    root: Optional[Path],
+    environ: Optional[Mapping[str, str]] = None,
+) -> VoiceConfig:
+    """Apply per-machine TTS settings to cfg.tts, in place, and return cfg.
+
+    Precedence for the voice (PIPER_VOICE) and the model folder (PIPER_MODEL_DIR):
+    process environment > <root>/.env.voice-local > factory.config.yaml > code default.
+    Empty values count as unset. The file never overrides a variable already in the
+    environment. Without the file and without the variables nothing changes.
+    """
+    env = os.environ if environ is None else environ
+    local = read_local_env(root)
+
+    def pick(name: str) -> Optional[str]:
+        return (env.get(name) or "").strip() or (local.get(name) or "").strip() or None
+
+    voice = pick(ENV_VOICE)
+    if voice:
+        cfg.tts.voice = voice
+    model_dir = pick(ENV_MODEL_DIR)
+    if model_dir:
+        cfg.tts.model_dir = model_dir
+    return cfg

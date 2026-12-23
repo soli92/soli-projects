@@ -20,6 +20,21 @@ Segue il pattern thin-skill del framework (cfr. `wiki-keeper-worker-protocol.md`
 
 ---
 
+## Backend `fts5` (default senza dipendenze)
+
+`wiki_search.backend` (`auto` | `fts5` | `hybrid`) sceglie il motore. Con `auto` si usa `hybrid`
+solo se `lancedb` e `sentence_transformers` sono importabili, altrimenti `fts5`. Con `fts5`:
+
+- `HybridSearcher.search()` delega a `tools/wiki-search/fts_index.py` e restituisce lo stesso
+  formato `{results, fallback}`; `mode` e' ignorato, `filters` accetta `section` e `status`.
+- La precondizione sull'indice `index.lance` non si applica: l'indice e' `.wiki-search/fts.sqlite`
+  e, se manca, la prima ricerca lo costruisce (pochi secondi).
+- CLI diretta, utile a un agente con Bash:
+  `python3 tools/wiki-search/fts_index.py search "<query>" --top 5 --json`.
+- Il `score` e' BM25 (piu' alto = piu' rilevante) e non e' confrontabile con quello RRF di `hybrid`.
+- Gli step 1-4 sotto descrivono il percorso `hybrid`; con `fts5` lo Step 1 e' sempre "available"
+  e il fallback lineare (Step 4) scatta solo se SQLite non ha il modulo FTS5.
+
 ## Input
 
 | Parametro | Tipo | Obbligatorio | Default | Descrizione |

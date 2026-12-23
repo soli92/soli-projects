@@ -2,6 +2,29 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/) — sezioni per versione PATTERN target.
 
+## [v2.52.0] — 2026-12-23
+
+Upgrade v2.42 → v2.52 con `tools/factory-upgrade-apply.py` del master (sorgente: tag `v2.52.0`).
+Nessun conflitto; tutte le nuove capability restano spente.
+
+### Added
+
+- 1357 file della factory, fra cui l'adapter `.claude/` completo, la plancia (`visual/`), `schemas/`,
+  `vendor/` e nuovi strumenti in `tools/`.
+- `adapters/claude/` e registrazione dell'adapter `claude` in `factory.config.yaml`.
+
+### Changed
+
+- `PATTERN.md` diviso in indice + 4 moduli `PATTERN-*.md`; 125 file mai personalizzati aggiornati al master.
+- `factory.config.yaml`: `pattern_version` 2.52, nuovi blocchi a flag spento, valori esistenti invariati.
+- `tsconfig.json` ed `eslint.config.mjs` escludono `visual/web` (ESLint: tutto `visual/`) e
+  `tools/migration/test`, che rompevano type-check, lint e build dell'hub.
+- `.gitignore`: voci del master ed eccezione per il bundle `visual/static/dist/`.
+
+### Notes
+
+- `.cursor/` non toccato. Hook di `.claude/settings.json` del master non installati.
+
 ## [v2.42.0] — 2026-09-08
 
 Upgrade cumulativo v2.33 → v2.42 applicato tramite `factory-upgrade-protocol` (additivo puro,

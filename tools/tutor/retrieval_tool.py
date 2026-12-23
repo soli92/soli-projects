@@ -46,6 +46,9 @@ from pathlib import Path
 _RG_CHECKED: bool | None = None  # module-level cache for rg availability
 
 
+_FTS_INDEX = Path(__file__).resolve().parents[2] / "tools" / "wiki-search" / "fts_index.py"
+
+
 def _rg_available() -> bool:
     """Return True if ripgrep (rg) is found in PATH. Result is memoised per-process."""
     global _RG_CHECKED
@@ -102,7 +105,7 @@ def _run_search(
         cmd.extend([pattern, str(target)])
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
     except (subprocess.TimeoutExpired, FileNotFoundError):
         return []
 
@@ -195,43 +198,124 @@ def _nearest_scope(
 # ---------------------------------------------------------------------------
 
 
-def _ep042_enabled(repo_root: str = ".") -> bool:
+def _flag(content: str, block: str, key: str) -> bool | None:
+    """Read `block:` → `  key: true|false` without pyyaml. `None` if absent.
+
+    `None` and `False` are different things: "not declared" and "declared off" lead
+    to different messages towards the user, and collapsing them produces the same ambiguity as
+    a zero in place of "I do not know".
     """
-    Return True if `wiki_search.enabled` is `true` in factory.config.yaml.
-
-    Parsed with stdlib only (no pyyaml). Falls back to False on missing file,
-    parse error, or absent key.
-
-    Called internally by search_wiki to select the retrieval branch (AC6).
-    """
-    config_path = Path(repo_root) / "factory.config.yaml"
-    try:
-        content = config_path.read_text(encoding="utf-8")
-    except OSError:
-        return False
-
-    # Locate the wiki_search: block in the YAML (top-level key).
-    idx = content.find("wiki_search:")
+    idx = content.find(f"{block}:")
     if idx == -1:
-        return False
-
-    # Take the text immediately after "wiki_search:" and scan for "enabled:".
-    # Stop scanning when we encounter a new top-level key (unindented non-empty
-    # non-comment line), which signals we have left the wiki_search block.
-    snippet = content[idx + len("wiki_search:"):]
-    for line in snippet.splitlines():
+        return None
+    for line in content[idx + len(block) + 1:].splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        # A new top-level YAML key starts at column 0 (no leading whitespace).
-        if re.match(r"^[A-Za-z_]", line):
+        if re.match(r"^[A-Za-z_]", line):      # nuova chiave top-level: blocco finito
             break
-        # Match indented "enabled: true|false" (comment suffix allowed).
-        m = re.match(r"\s+enabled\s*:\s*(true|false)", line)
+        m = re.match(rf"\s+{key}\s*:\s*(true|false)", line)
         if m:
             return m.group(1).lower() == "true"
+    return None
 
-    return False
+
+def retrieval_gate(repo_root: str = ".") -> tuple[bool, str | None]:
+    """(semantic retrieval is active, reason if not) — US-175, TSK-675.
+
+    **Double gate.** Semantic retrieval in the tutor sits at the crossing of two
+    independent capabilities, and BOTH must be on:
+
+      - `capability_formativa.enabled` — without the tutor there is nobody to query;
+      - `wiki_search.enabled` — without an index there is nothing to query;
+
+    plus the integration switch, `capability_formativa.wiki_search_integration`,
+    which exists because having the two capabilities on does not imply wanting them connected.
+
+    With the gate closed the tutor behaves **exactly as before this story**: it uses the
+    curriculum node content and grep, and does not look for the index. The reason is
+    returned and not discarded: a retrieval that does not start without saying why is
+    indistinguishable from a retrieval that finds nothing.
+    """
+    try:
+        content = (Path(repo_root) / "factory.config.yaml").read_text(encoding="utf-8")
+    except OSError:
+        return False, "factory.config.yaml non leggibile"
+
+    integration = _flag(content, "capability_formativa", "wiki_search_integration")
+    if integration is not True:
+        return False, ("capability_formativa.wiki_search_integration non e' attivo"
+                       if integration is False else
+                       "capability_formativa.wiki_search_integration non e' dichiarato")
+
+    for block, key, why in (
+        ("capability_formativa", "enabled", "la capability formativa e' spenta"),
+        ("wiki_search", "enabled", "wiki_search e' spento: nessun indice da interrogare"),
+    ):
+        if _flag(content, block, key) is not True:
+            return False, why
+    return True, None
+
+
+def _ep042_enabled(repo_root: str = ".") -> bool:
+    """Compatibility: historical callers read this. Now the double gate answers.
+
+    Before, `wiki_search.enabled` was enough, and the tutor queried the index even with
+    the integration declared `false` in the configuration — that is, the flag
+    `capability_formativa.wiki_search_integration` governed nothing.
+    """
+    active, _ = retrieval_gate(repo_root)
+    return active
+
+
+#: Latest degradations of semantic retrieval, in memory. It serves to answer the
+#: question "why is the answer poorer than expected", which without this registry
+#: has no answer: grep works, so nothing fails and nothing is said.
+_DEGRADATIONS: list[dict] = []
+
+
+def _degradation(reason: str, *, gate: bool = False) -> None:
+    _DEGRADATIONS.append({
+        "ragione": reason,
+        "tipo": "gate-chiuso" if gate else "indice-non-utilizzabile",
+        "quando": datetime.now(timezone.utc).isoformat(),
+    })
+    del _DEGRADATIONS[:-20]
+
+
+def last_degradation() -> dict | None:
+    """The last reason why semantic retrieval was not used. `None` if
+    it was used, or if it was never tried."""
+    return _DEGRADATIONS[-1] if _DEGRADATIONS else None
+
+
+def verify_citations(citations_list: list[dict], repo_root: str = ".") -> list[dict]:
+    """Discard the citations whose `source` does not exist on disk (US-175, TSK-677).
+
+    A richer but unverifiable answer is worse than a poorer one: the tutor has
+    epistemic tags L1/L2/L3 precisely so as not to pass off as knowledge what is inference,
+    and a citation that does not resolve is an inference disguised as a source.
+
+    The risk is concrete on the semantic branch: the index may be older than the wiki
+    and return **renamed or deleted** pages — and in that case the tutor would cite
+    with confidence a file that no longer exists. Grep does not have this problem because it
+    reads the disk; the index does, and it is the reason this filter exists.
+
+    The discard is recorded as a degradation: a citation lost in silence makes
+    the retrieval look poor instead of the index stale.
+    """
+    repo_path = Path(repo_root)
+    valid, discarded = [], []
+    for c in citations_list:
+        origin = c.get("source", "")
+        if origin and (repo_path / origin).is_file():
+            valid.append(c)
+        else:
+            discarded.append(origin or "<senza source>")
+    if discarded:
+        _degradation(f"{len(discarded)} citazioni scartate perche' il file non esiste "
+                      f"(indice piu' vecchio del wiki?): {', '.join(discarded[:3])}")
+    return valid
 
 
 def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
@@ -288,21 +372,33 @@ def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
                 break
         return results
 
-    if _ep042_enabled(repo_root):
-        # EP-042 ON — attempt wiki-search-protocol CLI.
-        # If the subprocess call fails for any reason, degrade to grep (AC6).
+    active, reason = retrieval_gate(repo_root)
+    if active:
+        # Gate open — the semantic index is tried, and if it does not answer we degrade to grep
+        # DECLARING it. `wiki_search.enabled: true` does not guarantee that the index exists:
+        # it must be built with `/wiki-search reindex`, and a tutor that hides the difference makes
+        # the corpus look poor when in fact the index is missing (TSK-676).
         try:
+            # Same engine as `/query`: fts_index.py (fts5 backend, zero dependencies).
+            # The `wiki_search` module invoked before does not exist in the repo: the gate used to open
+            # and the tutor always degraded to grep. Index absent → declared, not
+            # built: `search` would create it, and a query does not write (R.WS3).
+            fts_db = Path(repo_root) / ".wiki-search" / "fts.sqlite"
+            if not fts_db.exists():
+                raise FileNotFoundError(fts_db)
             result = subprocess.run(
                 [
-                    "python3", "-m", "wiki_search",
-                    "--query", query,
+                    sys.executable, str(_FTS_INDEX),
+                    "--root", str(Path(repo_root).resolve()),
+                    "search", query,
                     "--json",
-                    "--top-k", "5",
+                    "--top", "5",
+                    "--read-only",
                 ],
                 capture_output=True,
                 text=True,
                 timeout=30,
-                cwd=repo_root,
+                cwd=repo_root, encoding="utf-8", errors="replace"
             )
             if result.returncode == 0 and result.stdout.strip():
                 raw = json.loads(result.stdout)
@@ -321,12 +417,27 @@ def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
                     if excerpt:
                         citation["excerpt"] = excerpt
                     citations.append(citation)
+                verified = verify_citations(citations, repo_root)
+                if verified:
+                    return verified
                 if citations:
-                    return citations
-        except Exception:
-            pass  # degrade to grep
+                    # The index answered, but all the pages it names are gone.
+                    # It is not "no result": it is a stale index, and it must be said.
+                    _degradation("l'indice ha risposto ma nessuna pagina citata esiste "
+                                  "piu': ricostruiscilo con `/wiki-search reindex`")
+            _degradation(
+                "l'indice semantico non ha restituito risultati utilizzabili")
+        except FileNotFoundError:
+            _degradation("l'indice non e' stato costruito: `/wiki-search reindex`")
+        except subprocess.TimeoutExpired:
+            _degradation("l'indice non ha risposto entro 30s")
+        except Exception as problem:      # noqa: BLE001 — a failure is a datum
+            _degradation(f"{type(problem).__name__}: {problem}")
+    elif reason:
+        _degradation(reason, gate=True)
 
-    # EP-042 off — or EP-042 on but CLI unavailable/failed.
+    # Gate closed, or open but index unusable: back to grep, which is
+    # exactly the behavior before this story (R.WS1, guaranteed fallback).
     return _grep_fallback()
 
 
