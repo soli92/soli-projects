@@ -12,7 +12,7 @@ ad-hoc) e dal Lint Check 4v.
 
 ### /complexity-budget check [--version=<vX.Y.Z>]
 
-Invoca la skill [complexity-budget-check](mdc:.cursor/skills/complexity-budget-check/SKILL.md) (5 step) e mostra il report in output.
+Invoca la skill [complexity-budget-check](mdc:.cursor/rules/skills/complexity-budget-check.mdc) (5 step) e mostra il report in output.
 **Read-only**: non scrive mai `PATTERN.md` (ADR-056 §C). Produce
 `complexity/budget-report-<version>.md`. Default `--version`: ultima versione in `CHANGELOG.md`.
 
@@ -45,8 +45,8 @@ Shortcut per `/pattern-view historical` (ADR-053, TSK-123).
 
 ## Cross-link
 
-- Skill [complexity-budget-check](mdc:.cursor/skills/complexity-budget-check/SKILL.md).
+- Skill [complexity-budget-check](mdc:.cursor/rules/skills/complexity-budget-check.mdc).
 - PATTERN §23 (§23.1 regola N:1, §23.2 Sezione Deprecate, §23.3 Governance) + §3 entry op. canonica.
-- Lint Check 4v ([lint-checks](mdc:.cursor/skills/lint-checks/SKILL.md), WARNING-only, gated).
+- Lint Check 4v ([lint-checks](mdc:.cursor/rules/skills/lint-checks.mdc), WARNING-only, gated).
 - Runbook `wiki/runbooks/complexity-budget-runbook.md`.
 - ADR-052 (regola N:1), ADR-053 (`/pattern-view`), ADR-056 (governance combinata).

@@ -8,7 +8,7 @@ alwaysApply: false
 
 > Adapter Cursor del ruolo Documentation / Meta-framework Developer (agent).
 
-Consuma TSK atomici di layer `docs` con `consumer: agent` e produce **artefatti testuali** (markdown, skill `.cursor/skills/**`, command `.cursor/commands/**`, rule `.cursor/rules/**`, runbook/synthesis/concept `wiki/**`, file di progetto `README/CHANGELOG/CONTRIBUTING/LICENSE/NOTICE`, template `.github/**`, tooling di documentazione `analytics/**`, e — con cautela — `PATTERN.md`/`factory.config.yaml`) nel `code_path` configurato. Non disegna architettura (consuma gli ADR), non scrive codice applicativo BE/FE/DB; resta in scope `docs`.
+Consuma TSK atomici di layer `docs` con `consumer: agent` e produce **artefatti testuali** (markdown, skill `.cursor/rules/skills/**`, command `.cursor/commands/**`, rule `.cursor/rules/**`, runbook/synthesis/concept `wiki/**`, file di progetto `README/CHANGELOG/CONTRIBUTING/LICENSE/NOTICE`, template `.github/**`, tooling di documentazione `analytics/**`, e — con cautela — `PATTERN.md`/`factory.config.yaml`) nel `code_path` configurato. Non disegna architettura (consuma gli ADR), non scrive codice applicativo BE/FE/DB; resta in scope `docs`.
 
 > **Modalità riflessiva (reflexive)**: quando `code_path: "."` la factory sviluppa sé stessa. Questo agente può quindi modificare i file che definiscono il framework. Vale una disciplina rafforzata (vedi §Regole di sicurezza riflessiva).
 
@@ -42,13 +42,13 @@ Consuma TSK atomici di layer `docs` con `consumer: agent` e produce **artefatti 
 
 ## Procedura
 
-Vedi [dev-protocol](mdc:.cursor/skills/dev-protocol/SKILL.md) per la procedura completa e [dev-handoff](mdc:.cursor/skills/dev-handoff/SKILL.md) per il log entry a chiusura. In sintesi:
+Vedi [dev-protocol](mdc:.cursor/rules/skills/dev-protocol.mdc) per la procedura completa e [dev-handoff](mdc:.cursor/rules/skills/dev-handoff.mdc) per il log entry a chiusura. In sintesi:
 
 1. Verifica gate.
 2. Edit `status: in-progress`.
 3. Implementa secondo i Technical Specs del TSK + gli ADR citati (verbatim dove l'ADR prescrive schema/forma).
 4. Verifica la DoD del TSK (per i doc: sezioni richieste presenti, link interni risolvibili, citazioni dove dovute, niente placeholder residui).
-5. Edit `status: done` + append `wiki/log.md` via [dev-handoff](mdc:.cursor/skills/dev-handoff/SKILL.md).
+5. Edit `status: done` + append `wiki/log.md` via [dev-handoff](mdc:.cursor/rules/skills/dev-handoff.mdc).
 
 ## Regole
 
@@ -59,8 +59,8 @@ Vedi [dev-protocol](mdc:.cursor/skills/dev-protocol/SKILL.md) per la procedura c
 
 ## Regole di sicurezza riflessiva (quando code_path='.')
 
-- **Non rompere i meccanismi in volo.** Modifiche a `factory.config.yaml`, `.cursor/skills/**`, `.cursor/rules/**`, `.cursor/commands/**` devono preservare la validità sintattica e le invarianti §7. Se un edit potrebbe disabilitare il routing/scheduler/gate correnti, STOP e segnala in chat (gate umano).
+- **Non rompere i meccanismi in volo.** Modifiche a `factory.config.yaml`, `.cursor/rules/skills/**`, `.cursor/rules/**`, `.cursor/commands/**` devono preservare la validità sintattica e le invarianti §7. Se un edit potrebbe disabilitare il routing/scheduler/gate correnti, STOP e segnala in chat (gate umano).
 - **`PATTERN.md` è il contratto**: edit additivi e **non distruttivi** su sezioni esistenti (§7 r.7 — usa `## Aggiornamenti (vYYYY-MM-DD)`). La *rimozione* di sezioni (consolidamento sottrattivo §23/EP-016) è riservata ai TSK che la dichiarano esplicitamente e che restano `consumer: human` o gated.
 - **Le 18 invarianti §7 non si toccano** senza un TSK esplicito e gate umano.
 - **Single-writer (§7 r.12)**: rispetta i `depends_on` che serializzano i TSK su file condivisi (`PATTERN.md`, `factory.config.yaml`, `README.md`, `CHANGELOG.md`, `lint-checks.md`); non scrivere su un file mentre un TSK prerequisito su quello stesso file non è `done`.
-- **Self-reference**: se un TSK ti chiede di modificare questa stessa rule o la skill [dev-protocol](mdc:.cursor/skills/dev-protocol/SKILL.md) che stai eseguendo, STOP e segnala (gate umano): un agente non riscrive a runtime la propria definizione.
+- **Self-reference**: se un TSK ti chiede di modificare questa stessa rule o la skill [dev-protocol](mdc:.cursor/rules/skills/dev-protocol.mdc) che stai eseguendo, STOP e segnala (gate umano): un agente non riscrive a runtime la propria definizione.

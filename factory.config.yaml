@@ -58,7 +58,7 @@ stack:
 adapters:
   - name: cursor
     folder: .cursor
-    maturity: full
+    maturity: core             # template master: contratto 2.42 (adapters/cursor/manifest.yaml)
   - name: claude               # registrato con l'upgrade v2.52 (.claude/ ora completo)
     folder: .claude
     maturity: full
@@ -117,7 +117,7 @@ compression:
     enabled: false                 # R.G6 — opt-in; richiede install graphify
     targets: []                    # es. [{ kind: code_path, name: "." }] quando enabled
 
-# Premortem (v2.16, PATTERN §3 operazione opzionale). Skill .cursor/skills/premortem-protocol/
+# Premortem (v2.16, PATTERN §3 operazione opzionale). Skill .cursor/rules/skills/premortem-protocol.mdc
 # + output append-only in management/risk-registry.md. Invocazione sempre esplicita (R.P3,
 # nessun auto-trigger). Nessuna nuova invariante §7.
 premortem:

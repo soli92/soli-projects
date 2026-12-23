@@ -1,49 +1,52 @@
-# Factory contract — adapter Cursor
+---
+description: Contratto factory e regole locali di soli-projects (ambiti di scrittura, DoD, Supabase, VCS, sync dai repo). Prevalgono sui template generici.
+globs:
+alwaysApply: true
+---
+# Factory contract — adapter Cursor di soli-projects
 
-Questo repo segue il pattern definito in [`PATTERN.md`](../../PATTERN.md) (v2.11, agent-agnostic).
-La configurazione factory vive in [`factory.config.yaml`](../../factory.config.yaml).
+Contratto: [`PATTERN.md`](mdc:PATTERN.md) v2.52 (indice, §0-§11) + moduli `PATTERN-*.md`. Configurazione: [`factory.config.yaml`](mdc:factory.config.yaml).
 
-**Topologia:** `plan-only` — knowledge base cross-progetto per i repository soli92.
-Nessun dev-agent. I task prodotti sono per consumo umano.
+I ruoli (`.cursor/rules/*.mdc`), le skill (`.cursor/rules/skills/*.mdc`) e i comandi (`.cursor/commands/*.md`) sono copie dei template del master: **non modificarli qui**. Le regole di questo progetto stanno solo in questo file e, in caso di contrasto, prevalgono sui template (mai sulle regole inviolabili di PATTERN §7).
 
-## Mapping ruoli PATTERN.md → Cursor rules
+## Topologia
 
-| Ruolo §2 | Rule file |
+`full-stack-agents`, `code_path: "."`: il repo contiene la KB cross-progetto e l'app Next.js. Layer `be`, `fe`, `db`, `qa` → agent; `infra` → human.
+
+## Ambiti di scrittura dei dev-agent
+
+| Ruolo | Scrive solo in |
 |---|---|
-| Orchestrator | `.cursor/rules/orchestrator.mdc` |
-| Sync (docs) | `.cursor/rules/sync-docs.mdc` |
-| Analyst | `.cursor/rules/wiki-keeper.mdc` |
-| PM | `.cursor/rules/product-manager.mdc` |
-| Arch | `.cursor/rules/lead-architect.mdc` |
-| TPM | `.cursor/rules/tpm.mdc` |
-| Query | `.cursor/rules/wiki-query.mdc` |
-| Lint | `.cursor/rules/wiki-lint.mdc` |
+| be-dev | `lib/**`, `app/api/**`, server actions, `middleware.ts` |
+| fe-dev | `app/**/*.tsx`, `components/**` |
+| db-dev | `sql/**` e schema Supabase `pm_*` |
+| qa-dev | `*.test.ts` (Vitest), `e2e/**` (Playwright) |
 
-## Skill (procedure canoniche)
+`<code_path>/**` nei template va letto come l'ambito di questa tabella. Tutti possono leggere l'intero repo; nessuno scrive in `raw/`.
 
-Le procedure ricorrenti vivono in `.cursor/skills/`:
-- `citation-rules` — grammatica citazioni e wikilink
-- `ingest-protocol` — 5 fasi per wiki-keeper
-- `query-protocol` — 5 fasi per wiki-query
-- `lint-checks` — 4 check strutturali + citation audit
-- `wiki-log-entry` — template log per tipo operazione
-- `wiki-gap-protocol` — formato gap + ciclo apertura/chiusura
-- `promote-status` — transizioni status frontmatter
-- `heal-protocol` — evaluator-optimizer
-- `scrivi-wiki-page` — template pagina wiki karpathy-style
-- `scrivi-epica` — template EP-XXX.md
-- `scrivi-user-story` — template US-YYY.md
-- `scrivi-task` — template TSK-ZZZ.md
-- `apri-question` — template Q_NNN
+## Definition of Done
 
-## Quick start
+- `npm run type-check`, `npm run lint` e `npm test` verdi.
+- `npm run test:e2e` se il TSK tocca FE o flussi utente.
+- qa-dev: ogni Acceptance Criterion coperto da almeno un test, che deve fallire se il codice è rotto. Mai modificare il codice testato per far passare un test.
 
-- Stato del progetto: chiedere "mostra stato progetto" (ruolo Orchestrator)
-- Nuovo file in `raw/`: chiedere "ingerisci raw/<file>" (Sync + wiki-keeper)
-- Domanda alla wiki: chiedere "query: <domanda>" (wiki-query)
-- Health check: chiedere "lint wiki" (wiki-lint)
-- Promote pagina: chiedere "promote <path> <status>" (Orchestrator)
+## Regole di stack
 
-## Memoria cross-conversazione
+- **Supabase**: service role solo lato server (route handler, server action), mai nel bundle client.
+- **DB**: migration reversibili salvo indicazione del TSK; prefisso `pm_*`. DROP o modifiche irreversibili → STOP e gate umano.
+- **FE**: componenti `@soli92/solids` + Tailwind; `"use client"` solo dove serve; solo server action ed endpoint già definiti nel design.
+- **Stack nuovo**: ogni proposta di tech-scout deve giustificare lo scostamento da Next.js 16, React 19, TypeScript, Supabase, Vitest, Playwright, SoliDS e Vercel.
 
-`memory/{episodic,semantic,procedural}/` persiste tra conversazioni.
+## VCS
+
+Monorepo, single-committer su `main`, un commit per TSK. Stagea solo i file del TSK (mai `git add .`), mostra diff e messaggio, attendi OK. Mai push automatici, `--force`, `--no-verify` o cambio di branch.
+
+## Sync e ingest della KB
+
+- Oltre ai PDF, il ruolo Sync importa `AGENTS.md`, `AI_LOG.md` e `README.md` dei repo in `cross_project_repos` come `raw/<repo>-agents.md`, `raw/<repo>-ai-log.md`, `raw/<repo>-readme.md`, e aggiorna `raw/.extraction-manifest.json`. Mai modificare i repo sorgente.
+- Una source page per repo (`wiki/sources/<repo>.md`, con `## Repo metadata`); concept page per i temi trasversali (con `## Projects`); entity page per servizi e librerie (con `## Usage`). Relazioni fra repo sempre con wikilink.
+- A fine ingest proponi il commit `docs(ingest): <key> — <N> pagine wiki aggiornate/create`.
+
+## Capability senza template Cursor
+
+I template del master coprono il contratto 2.42. Per le capability successive (es. `/kanban-status`, `/coordinamento`, `/velocity`) apri il file omonimo in `.claude/commands/` e seguilo a mano, oppure usa Claude Code. `/plancia` richiede Claude Code. Elenco completo: `CAPABILITIES.md`; stato dell'adapter: `adapters/cursor/manifest.yaml`.

@@ -95,7 +95,7 @@ soli-projects/
 ├── adapters/cursor/manifest.yaml # Registro adapter (multi-adapter v2.13)
 ├── .cursor/
 │   ├── rules/                    # Adapter Cursor: ruoli PATTERN §2
-│   │   ├── factory-contract.mdc  # Pointer al contratto + mapping ruoli
+│   │   ├── factory-contract.mdc  # Regole locali del progetto (sempre attivo)
 │   │   ├── orchestrator.mdc
 │   │   ├── wiki-keeper.mdc
 │   │   ├── sync-docs.mdc
@@ -107,27 +107,9 @@ soli-projects/
 │   │   ├── be-dev.mdc            # Dev-agent: lib/** + server actions (full-stack-agents)
 │   │   ├── fe-dev.mdc            # Dev-agent: app/**/*.tsx + components/**
 │   │   ├── db-dev.mdc            # Dev-agent: sql/** + schema Supabase pm_*
-│   │   └── qa-dev.mdc            # Dev-agent: *.test.ts + e2e/**
-│   └── skills/                   # Procedure canoniche (fat skills)
-│       ├── citation-rules/
-│       ├── ingest-protocol/
-│       ├── query-protocol/
-│       ├── lint-checks/
-│       ├── wiki-gap-protocol/
-│       ├── wiki-log-entry/
-│       ├── scrivi-wiki-page/
-│       ├── scrivi-epica/
-│       ├── scrivi-user-story/
-│       ├── scrivi-task/
-│       ├── apri-question/
-│       ├── promote-status/
-│       ├── heal-protocol/
-│       ├── dev-protocol/         # Procedura Develop (5 fasi, DoD: type-check/test/lint/e2e)
-│       ├── dev-handoff/          # Handoff TSK → wiki/log.md
-│       ├── tech-scout/           # Proposta stack (gate umano)
-│       ├── vcs-handoff/          # Commit per-task monorepo (gate umano)
-│       ├── caveman-protocol/     # Compression OCL (opt-in)
-│       └── premortem-protocol/   # Premortem (opt-in)
+│   │   ├── qa-dev.mdc            # Dev-agent: *.test.ts + e2e/**
+│   │   └── skills/               # Procedure canoniche (una .mdc per skill)
+│   └── commands/                 # Slash command
 ├── e2e/                         # Playwright E2E tests
 │   ├── auth.spec.ts             # Login, redirect, logout
 │   ├── wiki.spec.ts             # Wiki index, search, page viewer
@@ -169,11 +151,11 @@ I dev-agent rispettano scope di scrittura chiusi: `be-dev` → lib/** + server a
 
 ### Adapter Cursor
 
-I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.cursor/skills/` (procedure). Vedi `.cursor/rules/factory-contract.mdc` per il mapping completo.
+I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.cursor/rules/skills/` (procedure) + `.cursor/commands/`. Sono copie dei template del master v2.52 (contratto Cursor 2.42): non modificarle. Le regole locali stanno solo in `.cursor/rules/factory-contract.mdc`, sempre attivo.
 
 ### Adapter Claude Code
 
-Dalla v2.52 anche `.claude/{agents,skills,commands}/` contiene l'adapter completo (registrato in `factory.config.yaml#adapters`). Il contratto è diviso in `PATTERN.md` (indice, §0-§11) + `PATTERN-{integration,runtime,governance,capabilities}.md`. Elenco delle capability: `CAPABILITIES.md`. Le unità `.cursor/` restano personalizzate e non sono state riallineate ai template v2.52.
+Dalla v2.52 anche `.claude/{agents,skills,commands}/` contiene l'adapter completo (registrato in `factory.config.yaml#adapters`). Il contratto è diviso in `PATTERN.md` (indice, §0-§11) + `PATTERN-{integration,runtime,governance,capabilities}.md`. Elenco delle capability: `CAPABILITIES.md`.
 
 I moduli `visual/`, `voice/`, `vendor/`, `schemas/` e `tools/` appartengono alla factory: `visual/web` e `tools/migration/test` sono esclusi da type-check e lint dell'hub.
 

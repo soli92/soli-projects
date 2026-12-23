@@ -115,3 +115,7 @@ created: 2026-05-25
 ## 2026-12-23 — Upgrade factory v2.42 → v2.52
 - Updated: PATTERN.md (indice + 4 moduli), factory.config.yaml, .claude/, tools/, voice/, visual/, schemas/, AGENTS.md, README.md, CHANGELOG.md
 - Notes: upgrade dal tag v2.52.0 del master, 0 conflitti, nuove capability spente; `.cursor/` non riallineato. Dettaglio in CHANGELOG.md
+
+## 2026-12-23 — Allineamento adapter Cursor ai template v2.52
+- Updated: .cursor/, adapters/cursor/, factory.config.yaml, AGENTS.md, CHANGELOG.md
+- Notes: template del master verbatim (contratto Cursor 2.42); regole locali in `.cursor/rules/factory-contract.mdc`; skill migrate in `.cursor/rules/skills/`
