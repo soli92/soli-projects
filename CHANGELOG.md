@@ -23,7 +23,10 @@ Nessun conflitto; tutte le nuove capability restano spente.
 
 ### Notes
 
-- `.cursor/` non toccato. Hook di `.claude/settings.json` del master non installati.
+- Adapter Cursor riallineato ai template del master v2.52 (contratto Cursor 2.42): 124 file nuovi,
+  36 aggiornati; skill spostate da `.cursor/skills/` a `.cursor/rules/skills/`. Le regole locali sono
+  raccolte in `.cursor/rules/factory-contract.mdc`; 6 skill senza template restano al testo precedente.
+- Hook di `.claude/settings.json` del master non installati.
 
 ## [v2.42.0] — 2026-09-08
 

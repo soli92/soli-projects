@@ -41,7 +41,7 @@ Trigger configurabile via `compression.output.consistency_check.trigger`:
 
 ## Procedura
 
-Esegui [consistency-check-protocol](mdc:.cursor/skills/consistency-check-protocol/SKILL.md) (5 step: Read anchor → Read output artifact → Compare → Compute verdict → Log). Emetti `consistency_check_result` come output (verdict `pass | warn | fail`).
+Esegui [consistency-check-protocol](mdc:.cursor/rules/skills/consistency-check-protocol.mdc) (5 step: Read anchor → Read output artifact → Compare → Compute verdict → Log). Emetti `consistency_check_result` come output (verdict `pass | warn | fail`).
 
 ## Regole / Vincoli
 

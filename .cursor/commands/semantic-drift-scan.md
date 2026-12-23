@@ -1,68 +1,37 @@
----
-name: semantic-drift-scan
-description: "Esegue il semantic drift scan sulla wiki (sperimentale, EP-031 US-108). Trigger manuale — non automatico. Non è un gate di pipeline."
----
+# Comando: /semantic-drift-scan
 
-# /semantic-drift-scan
+> Equivalente Cursor del comando Claude Code `/semantic-drift-scan` (`.claude/commands/semantic-drift-scan.md`).
+> Procedura: vedi [semantic-drift-scan-protocol](mdc:.cursor/rules/skills/semantic-drift-scan-protocol.mdc).
 
-Comando sperimentale EP-031 (US-108). Esegue il semantic drift scan sull'intera
-wiki confrontando ogni pagina con `pattern_section:` dichiarato vs. la sezione
-corrispondente di `PATTERN.md` tramite embedding e similarità coseno.
+**Sintassi**: `/semantic-drift-scan`
 
-**Trigger manuale — non automatico. Non è un gate di pipeline.**
+> **Comando sperimentale EP-031 (US-108). Trigger manuale — mai automatico. Non e' un gate di pipeline.**
 
-Il check emette solo INFO; non genera mai WARNING o ERROR di lint. Non blocca
-alcun flusso CI/CD, release o wave dispatch.
-
----
-
-## Utilizzo
-
-```
-/semantic-drift-scan
-```
-
-Nessun argomento obbligatorio. Tutti i parametri operativi si leggono da
-`factory.config.yaml` (blocco `wiki_lint.semantic_check`).
-
----
+> **Gate**: `factory.config.yaml.wiki_lint.semantic_check.enabled: true`. Se `false` → STOP esplicito.
 
 ## Comportamento
 
-Il comando invoca la skill `semantic-drift-scan-protocol` (5 step):
+Esegue [semantic-drift-scan-protocol](mdc:.cursor/rules/skills/semantic-drift-scan-protocol.mdc) 5 step:
 
-1. **Step 1 — Bootstrap check**: verifica che `wiki_lint.semantic_check.enabled: true`
-   sia impostato in `factory.config.yaml`. Se `false`, STOP con messaggio esplicito.
+1. **Bootstrap check**: verifica `enabled: true` + raggiungibilita' API embedding.
+2. **Discovery**: scansiona `wiki/**/*.md` con `pattern_section:` nel frontmatter. Stima costo totale.
+3. **Gate costo**: se costo stimato > `cost_warn_usd` (default $1.00) → STOP con stima, chiede conferma.
+4. **Calcolo embedding**: per ogni pagina candidata, cosine similarity tra pagina e sezione `PATTERN.md`.
+5. **Report**: scrive `<output_report_path>/wiki-lint-semantic-YYYY-MM-DD.md` + append `wiki/log.md`.
 
-2. **Step 2 — Discovery pagine candidate**: scansiona `wiki/**/*.md` e individua
-   le pagine con `pattern_section:` nel frontmatter. Stima il costo totale.
+## Output
 
-3. **Gate di conferma costo**: se il costo stimato supera `cost_warn_usd` (default $1.00),
-   si ferma e mostra la stima, chiedendo conferma esplicita ('y'/'n').
-
-4. **Step 3 — Calcolo embedding e similarità**: per ogni pagina candidata calcola
-   embedding body pagina e estratto PATTERN.md §N, poi similarità coseno.
-
-5. **Step 4 — Produzione report**: scrive
-   `<output_report_path>/wiki-lint-semantic-YYYY-MM-DD.md`.
-
-6. **Step 5 — Log e output**: appende entry a `wiki/log.md` e restituisce sommario.
-
----
-
-## Prerequisiti
-
-1. `factory.config.yaml` — blocco `wiki_lint.semantic_check.enabled: true`
-2. API key embedding (`ANTHROPIC_API_KEY` per voyage-3 o `OPENAI_API_KEY`)
-3. Almeno una pagina wiki con `pattern_section: "§N"` nel frontmatter
-
-Vedi `wiki/runbooks/semantic-drift-prerequisites.md` per la configurazione completa.
-
----
+- File: `code_quality/reports/wiki-lint-semantic-YYYY-MM-DD.md`
+- Sezioni: Sommario, Top 5 pagine a rischio, tabella completa sotto soglia, non scansionate, raccomandazioni.
 
 ## Vincoli
 
-- **Sperimentale**: soglia 0.75 richiede calibrazione empirica (US-108).
-- **Solo INFO**: non altera status di TSK/EP/US, non produce ERROR o WARNING.
-- **No auto-trigger**: mai invocato automaticamente da scheduler, CI/CD o `/run`.
-- **Idempotenza**: scan multipli nello stesso giorno sovrascrivono il report.
+- **Solo INFO**: non altera `status:` di TSK/US/EP, non produce ERROR/WARNING di lint.
+- **Sperimentale**: soglia 0.75 richiede calibrazione empirica. Risultati = segnali, non verdetti.
+- **No auto-trigger**: mai invocato da `/run`, scheduler, CI/CD.
+
+## Limitazioni Cursor
+
+- L'API embedding richiede `ANTHROPIC_API_KEY` o `OPENAI_API_KEY` settata nel terminal.
+- Eseguire via terminal Cursor: `python3 tools/wiki-lint/semantic-drift-scan.py` se lo script esiste.
+- In assenza dello script: eseguire la [semantic-drift-scan-protocol](mdc:.cursor/rules/skills/semantic-drift-scan-protocol.mdc) manualmente step by step.

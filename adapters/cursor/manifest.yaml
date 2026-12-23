@@ -1,12 +1,104 @@
 # Cursor adapter manifest (PATTERN §12.1)
-# Mappa i costrutti del pattern llm-wiki++ ai costrutti Cursor (≥0.45).
+# Maps llm-wiki++ pattern constructs to Cursor constructs (≥0.45).
 
 adapter_name: cursor
 adapter_folder: .cursor
 runtime: cursor
 runtime_version_min: "0.45"
-maturity: full
-contract_version: 2.13
+maturity: core
+contract_version: 2.42
+
+# ── Perimetro dichiarato (EP-063 / TSK-564..567, 2026-09-23) ─────────────────
+# `contract_version` sale da 2.37 a **2.42** perche' le capability EP introdotte fino a
+# quel contratto sono ora spedite: analytics/estimate, ponytail, oracoli FE, design
+# intelligence, code intelligence, wiki sweep, content share, fleet health, session
+# analysis, release, voice, piu' le 11 famiglie `lint-checks-*`.
+#
+# NON sale a 2.43, e la ragione va scritta: due capability di quel contratto non sono
+# portate. Dichiarare 2.43 qui sarebbe la stessa promessa non mantenuta che il check di
+# integrita' segnalava su `openai` fino a oggi.
+#
+# Mancante per il 2.43:
+#   - kanban_coordination (EP-064): agent rule `kanban-coordinator`, skill
+#     `kanban-coordination-protocol`, comando `/kanban-status`.
+#   - visual_channel (EP-067): comando `/plancia`. Dipende dal contratto
+#     `FactoryRuntime` di EP-041, che su Cursor non ha un'implementazione: e' un
+#     prerequisito di runtime, non un template da copiare.
+#
+# Mancante anche per il contratto successivo (in main, verso 2.45, non rilasciato):
+#   - cost_alert (EP-074): comando `/cost-alert`, agente `cost-alert`, skill
+#     `cost-alert-protocol`. Il template `/run` mostra gia' la riga dei costi del giorno.
+#   - documentation (EP-075): comandi `/doc-tecnica`, `/doc-funzionale`,
+#     `/digest-settimanale`, skill `functional-docs-protocol`. Gli script in
+#     `tools/docs/` sono condivisi e girano anche da Cursor.
+#   - ste_lite (EP-076): comando `/ste-lite`, skill `ste-lite-protocol`.
+#   - engineering_practices (EP-077, spente): skill `pocock-tdd`, `pocock-grilling`,
+#     `pocock-codebase-design`, `pocock-diagnosing-bugs`, `pocock-retro`,
+#     `pocock-domain-modeling`, `pocock-improve-codebase-architecture`. `tools/pocock/` e'
+#     condiviso.
+#   - session_analysis advisory (EP-077): `llm-advisory.py` via `claude -p`, quindi solo dove
+#     la CLI di Claude Code e' installata; `/session-analysis` non ha template Cursor.
+#   - velocity (EP-078): comando `/velocity`; `tools/analytics/team-velocity.py` e' condiviso.
+#   - coordinamento (EP-078): `pianifica.py` e il report PM (`/coordinamento`) non hanno template.
+#   - check di lint 4bb-4be (EP-077..079): girano da `tools/lint/run-deterministic.py`, condiviso,
+#     senza template; hook `pre-commit` del registro da `tools/vcs/install_factory_hooks.py`.
+#   Il backend fts5 di wiki-search (EP-075) non richiede template: `searcher.py` e'
+#   condiviso, quindi la regola `wiki-search-protocol` esistente lo usa gia'.
+#
+# FUORI SCOPE PER PROGETTO, non debito — non entreranno mai in questo elenco:
+#   - meta-comandi `/factory-bootstrap`, `/factory-upgrade`, `/release`, `/pattern-view`
+#     e le skill `bootstrap-*`: non vengono scaffoldati nelle factory derivate.
+#   - `complexity-budget`: capability cancellata da ADR-EP065-002.
+#   - `pattern-b-testbed`: agente di test, SUNSET-EXEMPT.
+#
+# Debito residuo pre-2.42, noto e non coperto dai quattro TSK di questa US:
+#   `docs-dev`, `consistency-checker` + `consistency-check-protocol` (EP-015),
+#   `react-mapping` (EP-035), `flakiness-detection-protocol` (EP-027),
+#   `release-validation-gate` (EP-012), `factory-upgrade-protocol`.
+
+role_profile: writer
+
+orchestration:
+  profile: sequential
+  features:
+    local_fs_read: true
+    local_fs_write: true
+    subagent_fanout: partial   # Compose / multi-session; not Claude-native Agent tool
+    parallel_dispatch: partial
+    hooks: partial             # no Stop hook parity; Token Ledger via tools/ CLI
+    mcp: true
+    shell: true
+  degrade:
+    parallel_scheduler: "Execute §18 waves serially; present wave plan for human confirm"
+    ingest_workers: "Invoke wiki-keeper-worker sessions one after another"
+  notes: |
+    core writer. Core contract (L1-L4 + develop + review + citation/gap/help/onboarding
+    + figma/repo sync + a11y) is complete and self-contained as of 2026-09-16.
+    Template set still lags pattern 2.42 for these EP capabilities, which exist only
+    in .claude/: analytics/estimate (EP-009/010), visual+functional oracle skills
+    (EP-005/018), content share (EP-048), code intelligence (EP-054), wiki sweep
+    (EP-056), ponytail (EP-057), release manager (EP-059), fleet health (EP-060),
+    session analysis (EP-061), voice installer (EP-041), design intelligence (EP-019).
+    Tracked as GAP-DOC-002 in wiki/gaps.md. Meta-commands (factory-bootstrap,
+    factory-upgrade, release, complexity-budget) are intentionally never scaffolded.
+    Fan-out is emulated — see adapters/capability-matrix.yaml.
+
+# Voice Channel runtime (EP-041, PATTERN §30) — default for Cursor factories.
+# Cursor CLI has no non-interactive AI mode: the voice channel uses
+# CursorAdapter, which reads .cursor/rules/*.mdc and calls the Anthropic API.
+voice_runtime:
+  provider: cursor
+  cursor_rules_dir: ".cursor/rules"     # path relative to factory root
+  cursor_max_rules_chars: 8000          # character budget for rules in the system prompt
+  llm_model: "claude-sonnet-4-6"        # Anthropic model for voice queries
+  claude_code_max_spoken: 500           # max characters synthesized via TTS
+  # factory.config.yaml voice_channel.runtime block to copy into every Cursor factory:
+  # runtime:
+  #   provider: cursor
+  #   cursor_rules_dir: ".cursor/rules"
+  #   cursor_max_rules_chars: 8000
+  #   llm_model: "claude-sonnet-4-6"
+  #   claude_code_max_spoken: 500
 
 mappings:
   agent:
@@ -60,7 +152,25 @@ templates:
     - { name: db-dev,             required: false, path: .cursor/rules/db-dev.mdc, condition: "routing.db == agent" }
     - { name: qa-dev,             required: false, path: .cursor/rules/qa-dev.mdc, condition: "routing.qa == agent" }
     - { name: github-publisher,   required: false, path: .cursor/rules/github-publisher.mdc, condition: "kanban_publish.provider == github" }
-    - { name: code-reviewer,      required: false, path: .cursor/rules/code-reviewer.mdc, condition: "code_quality.enabled == true" }
+    - { name: gitlab-publisher,   required: false, path: .cursor/rules/gitlab-publisher.mdc, condition: "kanban_publish.provider == gitlab" }
+    - { name: code-reviewer,          required: false, path: .cursor/rules/code-reviewer.mdc, condition: "code_quality.enabled == true" }
+    # v2.14 Graphify Context Compression
+    - { name: graphify-sync,           required: false, path: .cursor/rules/graphify-sync.mdc, condition: "compression.context.enabled == true" }
+    # v2.18 UX/UI + A11y capability
+    - { name: a11y-specialist,         required: false, path: .cursor/rules/a11y-specialist.mdc, condition: "a11y.enabled == true" }
+    - { name: ux-ui-reviewer,          required: false, path: .cursor/rules/ux-ui-reviewer.mdc, condition: "ux_ui.agents.reviewer == true" }
+    # v2.26 Prototype Generation Layer
+    - { name: prototype-generator,     required: false, path: .cursor/rules/prototype-generator.mdc, condition: "prototyping.enabled == true" }
+    # v2.27 Tavola Rotonda
+    - { name: tavola-rotonda-moderatore, required: false, path: .cursor/rules/tavola-rotonda-moderatore.mdc, condition: "tavola_rotonda.enabled == true" }
+    # v2.32 Capability Formativa EP-045
+    - { name: tutor,                   required: false, path: .cursor/rules/tutor.mdc, condition: "capability_formativa.enabled == true" }
+    - { name: analytics-reporter, required: false, path: .cursor/rules/analytics-reporter.mdc, condition: "analytics.measurement.agent == true" }
+    - { name: estimation-analyst, required: false, path: .cursor/rules/estimation-analyst.mdc, condition: "analytics.estimation.agent == true" }
+    - { name: ui-designer, required: false, path: .cursor/rules/ui-designer.mdc, condition: "ux_ui.enabled == true" }
+    - { name: fleet-doctor, required: false, path: .cursor/rules/fleet-doctor.mdc, condition: "refactor_agent_skills.enabled == true" }
+    - { name: release-manager, required: false, path: .cursor/rules/release-manager.mdc }
+    - { name: voice-channel-installer, required: false, path: .cursor/rules/voice-channel-installer.mdc, condition: "voice_channel.enabled == true" }
 
   skills:
     - { name: ingest-protocol,        required: true,  path: .cursor/rules/skills/ingest-protocol.mdc }
@@ -68,6 +178,7 @@ templates:
     - { name: heal-protocol,          required: true,  path: .cursor/rules/skills/heal-protocol.mdc }
     - { name: propagate-resolution,   required: true,  path: .cursor/rules/skills/propagate-resolution.mdc }
     - { name: parallel-scheduling,    required: true,  path: .cursor/rules/skills/parallel-scheduling.mdc, condition: "scheduler.enabled == true" }
+    - { name: shell-portability,       required: false, path: .cursor/rules/skills/shell-portability.mdc, condition: "has_dev_agents OR has_repo_sync OR has_graphify_sync" }
     - { name: dev-protocol,           required: false, path: .cursor/rules/skills/dev-protocol.mdc, condition: "has_dev_agents" }
     - { name: dev-handoff,            required: false, path: .cursor/rules/skills/dev-handoff.mdc, condition: "has_dev_agents" }
     - { name: tech-scout,             required: false, path: .cursor/rules/skills/tech-scout.mdc, condition: "has_dev_agents OR stack_mode == auto" }
@@ -78,7 +189,94 @@ templates:
     - { name: code-review-protocol,   required: false, path: .cursor/rules/skills/code-review-protocol.mdc, condition: "code_quality.enabled == true" }
     - { name: feedback-router,        required: false, path: .cursor/rules/skills/feedback-router.mdc, condition: "code_quality.enabled == true" }
     - { name: publisher-protocol,     required: false, path: .cursor/rules/skills/publisher-protocol.mdc, condition: "kanban_publish.provider != none" }
-    - { name: github-mapping,         required: false, path: .cursor/rules/skills/github-mapping.mdc, condition: "kanban_publish.provider == github" }
+    - { name: github-mapping,            required: false, path: .cursor/rules/skills/github-mapping.mdc, condition: "kanban_publish.provider == github" }
+    - { name: gitlab-mapping,            required: false, path: .cursor/rules/skills/gitlab-mapping.mdc, condition: "kanban_publish.provider == gitlab" }
+    # core writing skills (always available)
+    - { name: scrivi-wiki-page,          required: true,  path: .cursor/rules/skills/scrivi-wiki-page.mdc }
+    - { name: scrivi-epica,              required: true,  path: .cursor/rules/skills/scrivi-epica.mdc }
+    - { name: scrivi-user-story,         required: true,  path: .cursor/rules/skills/scrivi-user-story.mdc }
+    - { name: scrivi-task,               required: true,  path: .cursor/rules/skills/scrivi-task.mdc }
+    - { name: apri-question,             required: true,  path: .cursor/rules/skills/apri-question.mdc }
+    - { name: query-protocol,            required: true,  path: .cursor/rules/skills/query-protocol.mdc }
+    - { name: promote-status,            required: true,  path: .cursor/rules/skills/promote-status.mdc }
+    - { name: wiki-log-entry,            required: true,  path: .cursor/rules/skills/wiki-log-entry.mdc }
+    - { name: state-scan,                required: true,  path: .cursor/rules/skills/state-scan.mdc }
+    - { name: citation-rules,            required: true,  path: .cursor/rules/skills/citation-rules.mdc }
+    - { name: wiki-gap-protocol,         required: true,  path: .cursor/rules/skills/wiki-gap-protocol.mdc }
+    - { name: help-router-protocol,      required: true,  path: .cursor/rules/skills/help-router-protocol.mdc }
+    - { name: onboarding,                required: true,  path: .cursor/rules/skills/onboarding.mdc }
+    # v2.11 Scheduler
+    - { name: dispatch-policy,           required: false, path: .cursor/rules/skills/dispatch-policy.mdc, condition: "scheduler.enabled == true" }
+    - { name: wiki-keeper-worker-protocol, required: false, path: .cursor/rules/skills/wiki-keeper-worker-protocol.mdc }
+    # v2.14 Compression Layer
+    - { name: caveman-protocol,          required: false, path: .cursor/rules/skills/caveman-protocol.mdc, condition: "compression.output.enabled == true" }
+    - { name: graphify-extraction-protocol, required: false, path: .cursor/rules/skills/graphify-extraction-protocol.mdc, condition: "compression.context.enabled == true" }
+    # v2.16 Premortem
+    - { name: premortem-protocol,        required: false, path: .cursor/rules/skills/premortem-protocol.mdc }
+    # v2.18 A11y (EP-007)
+    - { name: accessibility-testing-protocol, required: false, path: .cursor/rules/skills/accessibility-testing-protocol.mdc, condition: "a11y.enabled == true" }
+    # v2.21 Token Ledger
+    - { name: token-ledger,              required: false, path: .cursor/rules/skills/token-ledger.mdc, condition: "analytics.token_ledger.enabled == true" }
+    # v2.23 Semantic Drift
+    - { name: semantic-drift-scan-protocol, required: false, path: .cursor/rules/skills/semantic-drift-scan-protocol.mdc, condition: "wiki_lint.semantic_check.enabled == true" }
+    # v2.25 VCS Branch Awareness
+    - { name: branch-resolver,           required: false, path: .cursor/rules/skills/branch-resolver.mdc, condition: "vcs.branch_awareness.enabled == true" }
+    - { name: vcs-preflight-protocol,    required: false, path: .cursor/rules/skills/vcs-preflight-protocol.mdc, condition: "vcs.branch_awareness.enabled == true" }
+    # v2.26 Prototype Generation
+    - { name: backend-resolver,          required: false, path: .cursor/rules/skills/backend-resolver.mdc, condition: "prototyping.enabled == true" }
+    - { name: prototype-generation-protocol, required: false, path: .cursor/rules/skills/prototype-generation-protocol.mdc, condition: "prototyping.enabled == true" }
+    - { name: html-prototype-mapping,    required: false, path: .cursor/rules/skills/html-prototype-mapping.mdc, condition: "prototyping.enabled == true" }
+    # v2.27 Tavola Rotonda
+    - { name: tavola-rotonda-protocol,   required: false, path: .cursor/rules/skills/tavola-rotonda-protocol.mdc, condition: "tavola_rotonda.enabled == true" }
+    # v2.29 Hybrid Wiki Search
+    - { name: wiki-search-protocol,      required: false, path: .cursor/rules/skills/wiki-search-protocol.mdc, condition: "wiki_search.enabled == true" }
+    # v2.30 Temporal Estimate
+    - { name: temporal-estimate-protocol, required: false, path: .cursor/rules/skills/temporal-estimate-protocol.mdc, condition: "temporal.estimate_protocol.enabled == true" }
+    - { name: temporal-budget-governor,  required: false, path: .cursor/rules/skills/temporal-budget-governor.mdc }
+    # v2.32 Capability Formativa EP-045
+    - { name: epistemic-tag-protocol,    required: false, path: .cursor/rules/skills/epistemic-tag-protocol.mdc, condition: "capability_formativa.enabled == true" }
+    - { name: scaffolding-protocol,      required: false, path: .cursor/rules/skills/scaffolding-protocol.mdc, condition: "capability_formativa.enabled == true" }
+    - { name: session-mode-protocol,     required: false, path: .cursor/rules/skills/session-mode-protocol.mdc, condition: "capability_formativa.enabled == true" }
+    - { name: retrieval-protocol,        required: false, path: .cursor/rules/skills/retrieval-protocol.mdc, condition: "capability_formativa.enabled == true" }
+    # ── EP-063 / TSK-564..567: capability introdotte dopo il contract 2.37 ──
+    - { name: cost-and-time-analytics, required: false, path: .cursor/rules/skills/cost-and-time-analytics.mdc, condition: "analytics.measurement.enabled == true" }
+    - { name: project-estimation, required: false, path: .cursor/rules/skills/project-estimation.mdc, condition: "analytics.estimation.enabled == true" }
+    - { name: ponytail-review, required: false, path: .cursor/rules/skills/ponytail-review.mdc, condition: "ponytail.enabled == true && code_quality.enabled == true" }
+    - { name: ponytail-audit, required: false, path: .cursor/rules/skills/ponytail-audit.mdc, condition: "ponytail.enabled == true && code_quality.enabled == true" }
+    - { name: visual-oracle-protocol, required: false, path: .cursor/rules/skills/visual-oracle-protocol.mdc, condition: "fe_correctness.enabled == true" }
+    - { name: oracle-precheck, required: false, path: .cursor/rules/skills/oracle-precheck.mdc, condition: "fe_correctness.enabled == true" }
+    - { name: screenshot-capture-protocol, required: false, path: .cursor/rules/skills/screenshot-capture-protocol.mdc, condition: "fe_correctness.enabled == true" }
+    - { name: functional-oracle-protocol, required: false, path: .cursor/rules/skills/functional-oracle-protocol.mdc, condition: "fe_correctness.functional_oracle.enabled == true" }
+    - { name: interaction-drive-protocol, required: false, path: .cursor/rules/skills/interaction-drive-protocol.mdc, condition: "fe_correctness.functional_oracle.enabled == true" }
+    - { name: ux-ui-design-protocol, required: false, path: .cursor/rules/skills/ux-ui-design-protocol.mdc, condition: "ux_ui.enabled == true" }
+    - { name: ux-ui-review-protocol, required: false, path: .cursor/rules/skills/ux-ui-review-protocol.mdc, condition: "ux_ui.enabled == true" }
+    - { name: art-director-coordination-protocol, required: false, path: .cursor/rules/skills/art-director-coordination-protocol.mdc, condition: "design_intelligence.enabled == true" }
+    - { name: llm-generator-separation-protocol, required: false, path: .cursor/rules/skills/llm-generator-separation-protocol.mdc, condition: "design_intelligence.enabled == true" }
+    - { name: design-system-conformance-check, required: false, path: .cursor/rules/skills/design-system-conformance-check.mdc, condition: "design_intelligence.enabled == true" }
+    - { name: design-tokens-extraction, required: false, path: .cursor/rules/skills/design-tokens-extraction.mdc, condition: "design_intelligence.enabled == true" }
+    - { name: code-chunk-protocol, required: false, path: .cursor/rules/skills/code-chunk-protocol.mdc, condition: "code_intelligence.l2_semantic.enabled == true" }
+    - { name: ctags-index-protocol, required: false, path: .cursor/rules/skills/ctags-index-protocol.mdc, condition: "code_intelligence.l1_ctags.enabled == true" }
+    - { name: sweep-reviews-protocol, required: false, path: .cursor/rules/skills/sweep-reviews-protocol.mdc, condition: "wiki_sweep.enabled == true" }
+    - { name: scrivi-purpose, required: false, path: .cursor/rules/skills/scrivi-purpose.mdc }
+    - { name: content-share-protocol, required: false, path: .cursor/rules/skills/content-share-protocol.mdc, condition: "content_share.enabled == true" }
+    - { name: refactor-agent-skills, required: false, path: .cursor/rules/skills/refactor-agent-skills.mdc, condition: "refactor_agent_skills.enabled == true" }
+    - { name: session-analysis-protocol, required: false, path: .cursor/rules/skills/session-analysis-protocol.mdc, condition: "session_analysis.enabled == true" }
+    - { name: release-protocol, required: false, path: .cursor/rules/skills/release-protocol.mdc, condition: "release_governance.battle_test_gate.enabled == true" }
+    - { name: tpm-reconcile, required: false, path: .cursor/rules/skills/tpm-reconcile.mdc }
+    - { name: tpm-wave-close, required: false, path: .cursor/rules/skills/tpm-wave-close.mdc }
+    - { name: deep-functional-probe, required: false, path: .cursor/rules/skills/deep-functional-probe.mdc }
+    - { name: voice-channel-install-protocol, required: false, path: .cursor/rules/skills/voice-channel-install-protocol.mdc, condition: "voice_channel.enabled == true" }
+    - { name: lint-checks-index, required: false, path: .cursor/rules/skills/lint-checks-index.mdc }
+    - { name: lint-checks-agent-fleet, required: false, path: .cursor/rules/skills/lint-checks-agent-fleet.mdc }
+    - { name: lint-checks-agent-qa, required: false, path: .cursor/rules/skills/lint-checks-agent-qa.mdc }
+    - { name: lint-checks-citation, required: false, path: .cursor/rules/skills/lint-checks-citation.mdc }
+    - { name: lint-checks-compression, required: false, path: .cursor/rules/skills/lint-checks-compression.mdc }
+    - { name: lint-checks-config, required: false, path: .cursor/rules/skills/lint-checks-config.mdc }
+    - { name: lint-checks-fe-quality, required: false, path: .cursor/rules/skills/lint-checks-fe-quality.mdc }
+    - { name: lint-checks-governance, required: false, path: .cursor/rules/skills/lint-checks-governance.mdc }
+    - { name: lint-checks-kanban, required: false, path: .cursor/rules/skills/lint-checks-kanban.mdc }
+    - { name: lint-checks-oracle-analytics, required: false, path: .cursor/rules/skills/lint-checks-oracle-analytics.mdc }
+    - { name: lint-checks-wiki-structure, required: false, path: .cursor/rules/skills/lint-checks-wiki-structure.mdc }
 
   commands:
     - { name: run,            required: true,  path: .cursor/commands/run.md }
@@ -87,12 +285,51 @@ templates:
     - { name: lint,           required: true,  path: .cursor/commands/lint.md }
     - { name: promote,        required: true,  path: .cursor/commands/promote.md }
     - { name: heal,           required: true,  path: .cursor/commands/heal.md }
+    - { name: help,           required: true,  path: .cursor/commands/help.md }
+    - { name: onboarding,     required: true,  path: .cursor/commands/onboarding.md }
     - { name: dev,            required: false, path: .cursor/commands/dev.md, condition: "has_dev_agents" }
     - { name: topology,       required: false, path: .cursor/commands/topology.md, condition: "has_dev_agents" }
     - { name: figma-sync,     required: false, path: .cursor/commands/figma-sync.md, condition: "has_figma_sync" }
     - { name: repo-sync,      required: false, path: .cursor/commands/repo-sync.md, condition: "has_repo_sync" }
     - { name: kanban-publish, required: false, path: .cursor/commands/kanban-publish.md, condition: "kanban_publish.provider != none" }
-    - { name: review,         required: false, path: .cursor/commands/review.md, condition: "code_quality.enabled == true" }
+    - { name: review,           required: false, path: .cursor/commands/review.md, condition: "code_quality.enabled == true" }
+    # v2.14 Compression
+    - { name: compression,      required: false, path: .cursor/commands/compression.md, condition: "compression.output.enabled == true OR compression.context.enabled == true" }
+    - { name: graphify-sync,    required: false, path: .cursor/commands/graphify-sync.md, condition: "compression.context.enabled == true" }
+    # v2.16 Premortem
+    - { name: premortem,        required: false, path: .cursor/commands/premortem.md }
+    # v2.18 UX/UI + A11y
+    - { name: a11y,             required: false, path: .cursor/commands/a11y.md, condition: "a11y.enabled == true" }
+    - { name: ux-ui-review,     required: false, path: .cursor/commands/ux-ui-review.md, condition: "ux_ui.agents.reviewer == true" }
+    - { name: ux-ui-design,     required: false, path: .cursor/commands/ux-ui-design.md, condition: "ux_ui.agents.designer == true" }
+    # v2.20 Functional Oracle
+    - { name: functional-oracle, required: false, path: .cursor/commands/functional-oracle.md, condition: "fe_correctness.functional_oracle.enabled == true" }
+    # v2.21 Token Ledger
+    - { name: token-ledger,     required: false, path: .cursor/commands/token-ledger.md, condition: "analytics.token_ledger.enabled == true" }
+    # v2.23 Semantic Drift
+    - { name: semantic-drift-scan, required: false, path: .cursor/commands/semantic-drift-scan.md, condition: "wiki_lint.semantic_check.enabled == true" }
+    # v2.26 Prototype Generation
+    - { name: prototype,        required: false, path: .cursor/commands/prototype.md, condition: "prototyping.enabled == true" }
+    - { name: prototype-status, required: false, path: .cursor/commands/prototype-status.md, condition: "prototyping.enabled == true" }
+    # v2.27 Tavola Rotonda
+    - { name: tavola-rotonda,   required: false, path: .cursor/commands/tavola-rotonda.md, condition: "tavola_rotonda.enabled == true" }
+    # v2.29 Hybrid Wiki Search
+    - { name: wiki-search,      required: false, path: .cursor/commands/wiki-search.md, condition: "wiki_search.enabled == true" }
+    # v2.30 Sprint Progress
+    - { name: sprint-progress,  required: false, path: .cursor/commands/sprint-progress.md }
+    # v2.25 VCS Branch Awareness
+    - { name: vcs-status,       required: false, path: .cursor/commands/vcs-status.md, condition: "vcs.branch_awareness.enabled == true" }
+    - { name: analytics, required: false, path: .cursor/commands/analytics.md, condition: "analytics.measurement.enabled == true" }
+    - { name: estimate, required: false, path: .cursor/commands/estimate.md, condition: "analytics.estimation.enabled == true" }
+    - { name: ponytail-review, required: false, path: .cursor/commands/ponytail-review.md, condition: "ponytail.enabled == true" }
+    - { name: ponytail-audit, required: false, path: .cursor/commands/ponytail-audit.md, condition: "ponytail.enabled == true" }
+    - { name: visual-oracle, required: false, path: .cursor/commands/visual-oracle.md, condition: "fe_correctness.enabled == true" }
+    - { name: code-search, required: false, path: .cursor/commands/code-search.md, condition: "code_intelligence.l2_semantic.enabled == true" }
+    - { name: sweep-reviews, required: false, path: .cursor/commands/sweep-reviews.md, condition: "wiki_sweep.enabled == true" }
+    - { name: share, required: false, path: .cursor/commands/share.md, condition: "content_share.enabled == true" }
+    - { name: refactor, required: false, path: .cursor/commands/refactor.md, condition: "refactor_agent_skills.enabled == true" }
+    - { name: session-analysis, required: false, path: .cursor/commands/session-analysis.md, condition: "session_analysis.enabled == true" }
+    - { name: voice-install, required: false, path: .cursor/commands/voice-install.md, condition: "voice_channel.enabled == true" }
 
 runtime_overrides:
   parallel_dispatch:
@@ -116,6 +353,8 @@ template_translation:
     Il CONTENUTO del ruolo (responsabilità, scope di scrittura, gate, regole §2/§7)
     è IDENTICO al .claude/. Cambia solo l'invocazione tool e il path di riferimento.
 
+tools_canonical_path: tools/
+
 notes: |
   Cursor (≥0.45) supporta .cursor/rules/*.mdc con frontmatter:
     ---
@@ -131,3 +370,5 @@ notes: |
 
   Tutti i template .mdc inizianoo con un blocco identità che riferisce il pattern:
     `> Adapter Cursor del ruolo <X> definito in PATTERN.md §2.`
+
+  Deterministic tools: always `tools/...` (canonical). See tools/README.md.
