@@ -1,13 +1,15 @@
 """
 curriculum_loader.py — CurriculumLoader (TSK-393, EP-045 US-164)
 
-Carica un curriculum YAML (schema v1.0, wiki/concepts/curriculum-schema.md)
-e inietta i nodi nel grafo dei prerequisiti dello StudentModel come seme
-iniziale del percorso di apprendimento.
+Upload a YAML resume (schema v1.0, wiki/concepts/curriculum-schema.md)
+and injects the nodes into the prerequisite graph of the StudentModel as a seed
+beginning of the learning path.
 
-Dipendenze: pyyaml (con fallback ImportError informativo se assente).
-La lettura avviene a ogni chiamata di load() — nessuna cache persistente (AC4).
-Schema atteso: schema_version "1.0", campo 'nodes' lista non vuota.
+Dependencies: pyyaml ​​(with informative ImportError fallback if absent).
+Reading occurs every time load() is called — no persistent cache (AC4).
+Expected schema: schema_version "1.0", field 'nodes' list not empty.
+
+
 """
 
 from __future__ import annotations
@@ -16,7 +18,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-# PyYAML con fallback informativo se non disponibile
+# PyYAML with informative fallback if not available
+
 try:
     import yaml as _yaml_lib
 
@@ -31,14 +34,14 @@ __all__ = ["CurriculumLoader"]
 
 
 class CurriculumLoader:
-    """Carica un curriculum YAML (schema v1.0) e lo inietta nel grafo dei
-    prerequisiti dello Student Model come seme iniziale.
+    """Load a YAML curriculum (schema v1.0) and inject it into the prerequisite
+    graph of the Student Model as an initial seed.
 
-    La lettura avviene a ogni chiamata di load(): modifiche al file curriculum
-    sono visibili alla chiamata successiva senza modifiche al codice (AC4).
+    The file is read on every call of load(): changes to the curriculum file
+    are visible to the next call without changes to the code (AC4).
 
     Args:
-        curriculum_path: path al file YAML del curriculum (es.
+        curriculum_path: path to the curriculum YAML file (e.g.
             ``tools/tutor/curriculum/factory-onboarding.yaml``).
     """
 
@@ -52,20 +55,20 @@ class CurriculumLoader:
     # ------------------------------------------------------------------
 
     def _read_yaml(self) -> dict:
-        """Legge e valida la struttura di primo livello del file YAML.
+        """Read and validate the top-level structure of the YAML file.
 
-        Verifica:
-          - il file esiste
-          - ``schema_version`` e' "1.0"
-          - ``nodes`` e' una lista non vuota
+        Checks:
+          - the file exists
+          - ``schema_version`` is "1.0"
+          - ``nodes`` is a non-empty list
 
         Returns:
-            Dizionario con i dati del curriculum.
+            Dictionary with the curriculum data.
 
         Raises:
-            FileNotFoundError: se il file non esiste.
-            ImportError: se pyyaml non e' installato.
-            ValueError: se la struttura non rispetta lo schema v1.0.
+            FileNotFoundError: if the file does not exist.
+            ImportError: if pyyaml is not installed.
+            ValueError: if the structure does not respect the v1.0 schema.
         """
         p = Path(self.curriculum_path)
         if not p.exists():
@@ -86,7 +89,8 @@ class CurriculumLoader:
                 "il file curriculum non e' un dizionario YAML valido"
             )
 
-        # Valida schema_version
+        # Valid schema_version
+
         version = data.get("schema_version")
         if version not in self.SUPPORTED_VERSIONS:
             raise ValueError(
@@ -94,7 +98,8 @@ class CurriculumLoader:
                 f"Attese: {self.SUPPORTED_VERSIONS}"
             )
 
-        # Valida nodes: lista non vuota
+        # Validate nodes: non-empty list
+
         nodes = data.get("nodes")
         if not isinstance(nodes, list) or len(nodes) == 0:
             raise ValueError(
@@ -110,23 +115,23 @@ class CurriculumLoader:
     def _inject_node(
         self, node_data: dict, student_model: StudentModel
     ) -> bool:
-        """Inietta un singolo nodo nel Student Model.
+        """Inject a single node into the Student Model.
 
-        Strategia:
-          - Nodo nuovo: upsert con ``mastery=0.0``, ``prerequisite_ids``
-            dai prerequisites del curriculum, ``source_ref`` dal primo
-            entry di ``sources``.
-          - Nodo esistente: aggiorna SOLO ``prerequisite_ids`` (il curriculum
-            e' source-of-truth per la struttura del grafo — AC3).
-            NON sovrascrive ``mastery``, ``errors``, ``next_review``
-            (storia di apprendimento dello studente).
+        Strategy:
+          - New node: upsert with ``mastery=0.0``, ``prerequisite_ids``
+            from the curriculum prerequisites, ``source_ref`` from the first
+            entry of ``sources``.
+          - Existing node: update ONLY ``prerequisite_ids`` (the curriculum
+            is the source of truth for the graph structure — AC3).
+            It does NOT overwrite ``mastery``, ``errors``, ``next_review``
+            (learning history of the student).
 
         Args:
-            node_data: dizionario del nodo dal curriculum YAML.
-            student_model: istanza dello StudentModel da aggiornare.
+            node_data: node dictionary from the curriculum YAML.
+            student_model: StudentModel instance to update.
 
         Returns:
-            True se iniettato/aggiornato con successo, False se saltato.
+            True if injected/updated successfully, False if skipped.
         """
         node_id = node_data.get("id")
         if not node_id or not isinstance(node_id, str):
@@ -139,7 +144,8 @@ class CurriculumLoader:
         existing = student_model.get_node(node_id)
 
         if existing is None:
-            # Nodo nuovo: crea con mastery=0.0 e source_ref dal primo sources
+            # New node: create with mastery=0.0 and source_ref from the first sources
+
             sources: list[Any] = node_data.get("sources", [])
             source_ref: dict[str, str] = {"path": "", "version_hash": ""}
             if sources and isinstance(sources[0], dict):
@@ -152,8 +158,10 @@ class CurriculumLoader:
                 source_ref=source_ref,
             )
         else:
-            # Nodo esistente: aggiorna SOLO prerequisite_ids via upsert_node
-            # (upsert_node chiama dict.update(**fields), quindi tocca solo
+            # Existing node: ONLY update prerequisite_ids via upsert_node
+
+            # (upsert_node calls dict.update(**fields), then just tap
+
             # le chiavi esplicitamente passate — mastery/errors/next_review
             # rimangono invariati).
             student_model.upsert_node(node_id, prerequisite_ids=prereqs)
@@ -161,27 +169,27 @@ class CurriculumLoader:
         return True
 
     # ------------------------------------------------------------------
-    # Validazione riferimenti
+    # Validate references
     # ------------------------------------------------------------------
 
     def validate_refs(self, curriculum_root: str | None = None) -> list[str]:
-        """Verifica l'esistenza di tutti i path in sources[*].path del curriculum.
+        """Verify the existence of all paths in sources[*].path of the curriculum.
 
         Args:
-            curriculum_root: path base dal quale risolvere i path relativi dei
-                sources. Default: root del repo (parent directory di ``tools/``),
-                calcolata risalendo di 3 livelli dal file curriculum.
+            curriculum_root: base path from which to resolve the relative paths of the
+                sources. Default: repo root (parent directory of ``tools/``),
+                computed by climbing 3 levels from the curriculum file.
 
         Returns:
-            Lista di stringhe-avviso (una per ogni ref non trovata), es.:
+            List of warning strings (one for each ref not found), e.g.:
             ``["WARNING: nodo 'repo-structure': sources[0].path non trovato: "
             "'wiki/runbooks/getting-started.md'", ...]``
-            Lista vuota = tutti i path esistono.
+            Empty list = all paths exist.
 
-        INVARIANTE R-1: un ref non valido produce un avviso ESPLICITO,
-            NON un errore silenzioso.
-        INVARIANTE R-2: la validazione NON blocca il caricamento del nodo
-            (warning-only; i nodi vengono comunque iniettati nel Student Model).
+        INVARIANT R-1: an invalid ref produces an EXPLICIT warning,
+            NOT a silent error.
+        INVARIANT R-2: the validation does NOT block the loading of the node
+            (warning-only; nodes are injected into the Student Model anyway).
         """
         if curriculum_root is None:
             # risale di 3 livelli: tools/tutor/curriculum/ → root repo
@@ -207,26 +215,26 @@ class CurriculumLoader:
     # ------------------------------------------------------------------
 
     def load(self, student_model: StudentModel) -> dict:
-        """Legge il file YAML e inietta nodi + archi nel student_model.
+        """Read the YAML file and inject nodes + edges into the student_model.
 
-        La lettura avviene a ogni chiamata (no cache persistente — AC4).
+        The file is read on every call (no persistent cache — AC4).
 
-        Per ogni nodo del curriculum:
-          - Se il nodo NON esiste nel Student Model: upsert con mastery=0.0,
-            prerequisite_ids dai prerequisites del curriculum, source_ref
-            dal primo entry di sources.
-          - Se il nodo ESISTE gia' nel Student Model: aggiorna prerequisite_ids
-            (il curriculum e' source-of-truth per la struttura del grafo — AC3)
-            ma NON sovrascrive mastery, errors, next_review.
+        For each node of the curriculum:
+          - If the node does NOT exist in the Student Model: upsert with mastery=0.0,
+            prerequisite_ids from the curriculum prerequisites, source_ref
+            from the first entry of sources.
+          - If the node ALREADY exists in the Student Model: update prerequisite_ids
+            (the curriculum is the source of truth for the graph structure — AC3)
+            but do NOT overwrite mastery, errors, next_review.
 
         Args:
-            student_model: istanza dello StudentModel da aggiornare.
+            student_model: StudentModel instance to update.
 
         Returns:
-            dict con tre campi:
-              - ``loaded``   (int):       nodi iniettati o aggiornati con successo
-              - ``skipped``  (int):       nodi saltati (errori schema, id duplicati)
-              - ``warnings`` (list[str]): messaggi di avviso non bloccanti
+            dict with three fields:
+              - ``loaded``   (int):       nodes injected or updated successfully
+              - ``skipped``  (int):       nodes skipped (schema errors, duplicate ids)
+              - ``warnings`` (list[str]): non-blocking warning messages
         """
         loaded = 0
         skipped = 0
@@ -238,7 +246,8 @@ class CurriculumLoader:
             warnings.append(f"Lettura curriculum fallita: {exc}")
             return {"loaded": loaded, "skipped": skipped, "warnings": warnings}
 
-        # AC6 — avvisi espliciti per source refs non validi (R-1 + R-2: non bloccanti)
+        # AC6 — explicit warnings for invalid source refs (R-1 + R-2: non-blocking)
+
         warnings.extend(self.validate_refs())
 
         nodes = data.get("nodes", [])
@@ -255,7 +264,7 @@ class CurriculumLoader:
 
             node_id = node_data.get("id")
 
-            # Regola 1 — unicita' degli identificatori (warning non bloccante)
+            # Rule 1 — uniqueness of identifiers (non-blocking warning)
             if node_id and node_id in seen_ids:
                 skipped += 1
                 warnings.append(
@@ -278,16 +287,16 @@ class CurriculumLoader:
         return {"loaded": loaded, "skipped": skipped, "warnings": warnings}
 
     def reload(self, student_model: StudentModel) -> dict:
-        """Forza rilettura del file + re-injection.
+        """Force a re-read of the file + re-injection.
 
-        Equivale a load() ma segnala esplicitamente l'intenzione di
-        aggiornamento mid-session. Utile per applicare modifiche al file
-        YAML senza riavviare la sessione tutor.
+        Equivalent to load() but explicitly signals the intent of a
+        mid-session update. Useful to apply changes to the YAML file
+        without restarting the tutor session.
 
         Args:
-            student_model: istanza dello StudentModel da aggiornare.
+            student_model: StudentModel instance to update.
 
         Returns:
-            Stesso formato di load(): {"loaded", "skipped", "warnings"}.
+            Same format as load(): {"loaded", "skipped", "warnings"}.
         """
         return self.load(student_model)

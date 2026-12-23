@@ -3,7 +3,7 @@ Voice Channel Factory — entry point.
 
 Usage:
     python -m voice.app                    # usa factory.config.yaml in cwd o parent
-    python -m voice.app --config path.yaml # config esplicita
+    python -m voice.app --config path.yaml # explicit config
     python -m voice.app --dry-run          # verify dependencies without starting
     python -m voice.app --list-devices     # list audio devices
     python -m voice.app --handsfree        # start directly in handsfree mode
@@ -238,11 +238,12 @@ async def main(
                 keyword=config.wake_word.keyword,
                 sensitivity=config.wake_word.sensitivity,
                 min_detections=config.wake_word.min_detections,
+                soglia_dtw=config.wake_word.soglia_dtw,
             )
             try:
                 wake_word_detector.load()
                 print(f"[WAKE WORD] Keyword '{config.wake_word.keyword}' caricata — dì la parola per iniziare.")
-            except (ImportError, FileNotFoundError) as exc:
+            except (ImportError, FileNotFoundError, ValueError) as exc:
                 print(f"[WAKE WORD] WARN: {exc}")
                 print("[WAKE WORD] Fallback a push-to-talk (INVIO).")
                 wake_word_detector = None
@@ -335,4 +336,10 @@ def cli() -> None:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # Windows cp1252 console: force utf-8 (state_machine emoji)
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     cli()
