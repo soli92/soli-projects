@@ -179,9 +179,9 @@ analytics:
       seed: null                   # se valorizzato → Monte Carlo riproducibile
     required_on_kickoff: false     # gate Lint 4r WARNING-only su TSK senza estimate_id (R.P3: off)
   # Analytics Dogfooding (v2.19, EP-013) — auto-misurazione via hook SessionEnd.
-  # Resta OFF nelle factory derivate (R.P3); abilitabile in seguito (richiede measurement.enabled: true, già true).
+  # Acceso il 2026-12-23 con gli hook di .claude/settings.json.
   dogfooding:
-    enabled: false
+    enabled: true
     privacy_policy_path: analytics/PRIVACY.md
     lock_strategy: flock-advisory
     lock_timeout_seconds: 5
@@ -189,7 +189,7 @@ analytics:
   # Token Ledger (v2.21, EP-022) — visibilità token reali inline via hook Stop.
   # Opt-in totale (R.P3): enabled: false → factory identica a v2.20.
   token_ledger:
-    enabled: false               # master switch — true attiva hook Stop + show-session-tokens.py
+    enabled: true               # master switch — true attiva hook Stop + show-session-tokens.py
     display_mode: compact        # compact (one-liner) | full (box con breakdown)
     show_cache_savings: true     # mostra risparmio cache nel one-liner
     auto_call_on_wave_close: false  # opt-in: orchestrator chiama --full a wave_close
@@ -214,7 +214,7 @@ analytics:
     worktree_aliases: []                       # regexes on transcript folder names to attribute to this factory (extra worktree/clone names); empty by default (EP-104 D2)
   # aggiunto da factory-upgrade (pattern 2.52)
   subagent_hook:
-    enabled: false                         # acceso nel master per decisione del committente (2026-11-20); derivate: false (R.P3)
+    enabled: true                         # acceso nel master per decisione del committente (2026-11-20); derivate: false (R.P3)
 
 # Scope cross-progetto: lista dei repository soli92 indicizzati nella KB.
 cross_project_repos:
