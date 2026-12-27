@@ -119,3 +119,10 @@ created: 2026-05-25
 ## 2026-12-23 — Allineamento adapter Cursor ai template v2.52
 - Updated: .cursor/, adapters/cursor/, factory.config.yaml, AGENTS.md, CHANGELOG.md
 - Notes: template del master verbatim (contratto Cursor 2.42); regole locali in `.cursor/rules/factory-contract.mdc`; skill migrate in `.cursor/rules/skills/`
+
+## 2026-12-27 — Ingest: serata-magic, soli-frames, soli-os, soli-console, soli-pc-factory
+- Created (raw): raw/2026-12-27-repo-serata-magic.md, raw/2026-12-27-repo-soli-frames.md, raw/2026-12-27-repo-soli-os.md, raw/2026-12-27-repo-soli-console.md, raw/2026-12-27-repo-soli-pc-factory.md
+- Created (source): wiki/sources/serata-magic.md, wiki/sources/soli-frames.md, wiki/sources/soli-os.md, wiki/sources/soli-console.md, wiki/sources/soli-pc-factory.md
+- Updated: raw/.extraction-manifest.json, wiki/index.md (19 → 24 progetti), wiki/purpose.md, factory.config.yaml (cross_project_repos)
+- Contradictions: README di soli-pc-factory (v2.48) e AGENTS.md di soli-frames (prodotto non implementato) superati dal codice; segnalati nelle pagine
+- Notes: i repository sono privati e questa wiki è pubblica, quindi le fonti sono sintesi senza indirizzi, dettagli di sicurezza e dati personali.

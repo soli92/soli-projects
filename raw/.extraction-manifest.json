@@ -193,5 +193,100 @@
       "secrets_redacted": 0,
       "status": "success"
     }
+  },
+  "2026-12-27-repo-serata-magic": {
+    "source": "repo",
+    "extracted_at": "2026-12-27T00:00:00Z",
+    "primary_artifact": "raw/2026-12-27-repo-serata-magic.md",
+    "secondary_artifacts": [],
+    "extractor_version": "manual@1.0.0",
+    "extraction_metadata": {
+      "source_path": "https://github.com/soli92/serata-magic",
+      "git_commit": "e0de07c",
+      "git_branch": "main",
+      "stack": {
+        "language": "JavaScript",
+        "framework": "React + Vite",
+        "confidence": 1.0
+      },
+      "status": "success"
+    },
+    "notes": "Sintesi senza indirizzi, dettagli di sicurezza e dati personali: repository privato, wiki pubblica"
+  },
+  "2026-12-27-repo-soli-frames": {
+    "source": "repo",
+    "extracted_at": "2026-12-27T00:00:00Z",
+    "primary_artifact": "raw/2026-12-27-repo-soli-frames.md",
+    "secondary_artifacts": [],
+    "extractor_version": "manual@1.0.0",
+    "extraction_metadata": {
+      "source_path": "https://github.com/soli92/soli-frames",
+      "git_commit": "4d8278c",
+      "git_branch": "main",
+      "stack": {
+        "language": "HTML/JavaScript",
+        "framework": "sito statico",
+        "confidence": 1.0
+      },
+      "status": "success"
+    },
+    "notes": "Sintesi senza indirizzi, dettagli di sicurezza e dati personali: repository privato, wiki pubblica"
+  },
+  "2026-12-27-repo-soli-os": {
+    "source": "repo",
+    "extracted_at": "2026-12-27T00:00:00Z",
+    "primary_artifact": "raw/2026-12-27-repo-soli-os.md",
+    "secondary_artifacts": [],
+    "extractor_version": "manual@1.0.0",
+    "extraction_metadata": {
+      "source_path": "https://github.com/soli92/soli-os",
+      "git_commit": "6203c95",
+      "git_branch": "main",
+      "stack": {
+        "language": "n/d",
+        "framework": "Arch Linux (previsto)",
+        "confidence": 1.0
+      },
+      "status": "success"
+    },
+    "notes": "Sintesi senza indirizzi, dettagli di sicurezza e dati personali: repository privato, wiki pubblica"
+  },
+  "2026-12-27-repo-soli-console": {
+    "source": "repo",
+    "extracted_at": "2026-12-27T00:00:00Z",
+    "primary_artifact": "raw/2026-12-27-repo-soli-console.md",
+    "secondary_artifacts": [],
+    "extractor_version": "manual@1.0.0",
+    "extraction_metadata": {
+      "source_path": "https://github.com/soli92/soli-console",
+      "git_commit": "6ab811d",
+      "git_branch": "main",
+      "stack": {
+        "language": "Rust/TypeScript",
+        "framework": "Tauri 2 + React",
+        "confidence": 1.0
+      },
+      "status": "success"
+    },
+    "notes": "Sintesi senza indirizzi, dettagli di sicurezza e dati personali: repository privato, wiki pubblica"
+  },
+  "2026-12-27-repo-soli-pc-factory": {
+    "source": "repo",
+    "extracted_at": "2026-12-27T00:00:00Z",
+    "primary_artifact": "raw/2026-12-27-repo-soli-pc-factory.md",
+    "secondary_artifacts": [],
+    "extractor_version": "manual@1.0.0",
+    "extraction_metadata": {
+      "source_path": "https://github.com/soli92/soli-pc-factory",
+      "git_commit": "227fd24",
+      "git_branch": "main",
+      "stack": {
+        "language": "Python",
+        "framework": "Soli Multi-Agents Factory",
+        "confidence": 1.0
+      },
+      "status": "success"
+    },
+    "notes": "Sintesi senza indirizzi, dettagli di sicurezza e dati personali: repository privato, wiki pubblica"
   }
 }

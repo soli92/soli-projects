@@ -1,6 +1,6 @@
 ---
 type: purpose
-domain: "Meta-catalogo e knowledge base centralizzata (llm-wiki++, topologia plan-only) del portfolio software personale dell'ecosistema soli92: indicizza architettura, convenzioni, decisioni, dipendenze e integrazioni di 19 repository (incluse collaborazioni esterne read-only), collegandoli in un grafo navigabile karpathy-style"
+domain: "Meta-catalogo e knowledge base centralizzata (llm-wiki++, topologia plan-only) del portfolio software personale dell'ecosistema soli92: indicizza architettura, convenzioni, decisioni, dipendenze e integrazioni di 24 repository (incluse collaborazioni esterne read-only), collegandoli in un grafo navigabile karpathy-style"
 priority_entity_types: [source, concept, entity-product, runbook, synthesis]
 tone: technical-prescriptive
 exclusions: [codice-sorgente-eseguibile-L5-non-attivo, contenuto-interno-repo-esterni-read-only, segreti-e-credenziali, report-side-channel-lint-query-decisions-come-knowledge-canonica]
@@ -31,7 +31,7 @@ Le pagine di conoscenza (prioritarie per gli agenti) si dividono nei tipi osserv
 
 | Tipo | Cartella | Ruolo |
 |---|---|---|
-| `source` | `wiki/sources/` | Una pagina per repository indicizzato (19): stack, topologia, kanban, integrazioni |
+| `source` | `wiki/sources/` | Una pagina per repository indicizzato (24): stack, topologia, kanban, integrazioni |
 | `concept` | `wiki/concepts/` | Concetti tecnici trasversali (RAG, deployment, PWA, webhook cross-repo, design system, Supabase) |
 | `entity-product` | `wiki/entities/` | Piattaforme/prodotti esterni core dell'ecosistema (Vercel, Supabase, Anthropic Claude) |
 | `runbook` | `wiki/runbooks/` | Procedure operative ripetibili (deploy, CI, release npm, ingest RAG, monitoring) |
