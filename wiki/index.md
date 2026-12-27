@@ -1,7 +1,7 @@
 ---
 type: overview
 created: 2026-05-25
-updated: 2026-06-26
+updated: 2026-12-27
 sources: []
 status: draft
 ---
@@ -11,7 +11,7 @@ status: draft
 
 ## Scope
 
-Questa wiki indicizza, documenta e collega la conoscenza distribuita nei 19 repository dell'ecosistema soli92 (incluse collaborazioni esterne): architettura, convenzioni, decisioni, dipendenze, integrazioni.
+Questa wiki indicizza, documenta e collega la conoscenza distribuita nei 24 repository dell'ecosistema soli92 (incluse collaborazioni esterne): architettura, convenzioni, decisioni, dipendenze, integrazioni.
 
 ## Progetti indicizzati
 
@@ -34,6 +34,11 @@ Questa wiki indicizza, documenta e collega la conoscenza distribuita nei 19 repo
 - [[soli-multi-agents-factory]] — Meta-framework agentico
 - [[agentic-value-investor-application]] — Value investing multi-agent (collaborazione marcociullo86) **[read-only]**
 - [[wise-planeswalker]] — Magic: The Gathering knowledge base (llm-wiki++ v2.23, RAG/LLM)
+- [[serata-magic]] — Magic Night: organizzazione delle serate Magic (React + Supabase)
+- [[soli-frames]] — Viewer dei contenuti HTML prodotti dalle factory
+- [[soli-os]] — Sistema operativo agentico su Arch Linux (in pianificazione)
+- [[soli-console]] — Control room desktop e PWA per Cline (Rust + Tauri + React)
+- [[soli-pc-factory]] — Factory per il PC personale (CachyOS)
 
 ### Nota: collaborazioni esterne
 
@@ -41,7 +46,7 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 
 ## Navigazione
 
-### Sources (`wiki/sources/`) — 19 pagine
+### Sources (`wiki/sources/`) — 24 pagine
 
 | Progetto | Pagina |
 |---|---|
@@ -64,6 +69,11 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 | Soli Multi-Agents Factory | [[soli-multi-agents-factory]] |
 | Agentic Value Investor | [[agentic-value-investor-application]] |
 | Wise Planeswalker | [[wise-planeswalker]] |
+| Serata Magic (Magic Night) | [[serata-magic]] |
+| Soli Frames | [[soli-frames]] |
+| Soli OS | [[soli-os]] |
+| Soli Console | [[soli-console]] |
+| Soli PC Factory | [[soli-pc-factory]] |
 
 ### Concepts (`wiki/concepts/`) — 6 pagine
 
@@ -118,8 +128,8 @@ I repo marcati **[read-only]** sono collaborazioni non soli92-owned. soli-projec
 
 | Layer | Path | Stato |
 |---|---|---|
-| L1 (raw) | `raw/` | 49 file sincronizzati da 18 repo |
-| L2 (wiki) | `wiki/` | 38 pagine (18 source + 6 concept + 3 entity + 7 runbook + 3 synthesis + 1 lint EP-004) |
+| L1 (raw) | `raw/` | 55 file da 24 repo |
+| L2 (wiki) | `wiki/` | 49 pagine (24 source + 7 concept + 3 entity + 12 runbook + 3 synthesis) |
 | L3 (management) | `management/` | 6 epiche, 18 storie, 54 task (kanban) + roadmap |
 | L4 (architecture) | `design_&_architecture/` | 5 ADR (decisions) |
 | L5 (code) | — | Non attivo (plan-only) |
