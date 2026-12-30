@@ -48,9 +48,9 @@ I repo non soli92-owned (es. [[agentic-value-investor-application]]) sono indici
 
 | Epica | Titolo | Storie | Task | Stima totale |
 |---|---|---|---|---|
-| [[EP-008]] | GTM e Monetizzazione dell'Ecosistema soli92 | 5 | 12 | ~65h (stima) |
+| [[EP-008]] | GTM e Monetizzazione dell'Ecosistema soli92 | 6 | 17 | ~83h (stima) |
 
-**Rationale:** epica strategica (non tecnica) che trasforma l'audit dei 3 asset Enterprise selezionati (`soli-multi-agents-factory`, `soli-agent`, `soli-platform`) in ricavo e autorità B2B. Priorità e sequenza vincolata dal **gate IP** (US-021): senza chiusura IP non si procede su US-022/023/024. US-025 (editoriale) è indipendente e può partire subito.
+**Rationale:** epica strategica (non tecnica) che trasforma l'audit dei 3 asset Enterprise selezionati (`soli-multi-agents-factory`, `soli-agent`, `soli-platform`) in ricavo e autorità B2B. Priorità e sequenza vincolata dal **gate IP** (US-021): senza chiusura IP non si procede su US-022/026/023/024. US-025 (editoriale) è indipendente e può partire subito.
 
 ## Riepilogo
 
