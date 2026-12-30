@@ -1,8 +1,8 @@
 # AGENTS.md — Operative Context for AI Assistants
 
-**Updated:** 2026-05-25
+**Updated:** 2026-12-23
 
-**Soli Projects** is a Next.js 16 web app for cross-project management of soli92 repositories, with a dedicated Claude AI agent **and a centralized LLM Wiki knowledge base** (pattern llm-wiki++ v2.11 from soli-multi-agents-factory). This document describes architecture, conventions, and operative context for AI assistants (Cursor, Soli Agent, others).
+**Soli Projects** is a Next.js 16 web app for cross-project management of soli92 repositories, with a dedicated Claude AI agent **and a centralized LLM Wiki knowledge base** (pattern llm-wiki++ **v2.52** from soli-multi-agents-factory). It has a **dual nature**: a cross-project KB *and* a full-stack application that the factory develops itself (topology `full-stack-agents`, `code_path: "."`). This document describes architecture, conventions, and operative context for AI assistants (Cursor, Soli Agent, others).
 
 ## Project overview
 
@@ -18,8 +18,8 @@ A **personal portfolio + AI copilot + centralized knowledge base** that aggregat
 | **LLM** | Anthropic Claude (via `@anthropic-ai/sdk`) |
 | **Database** | Supabase — shared project with soli-prof, **dedicated tables** (no prefix; soli-prof uses `rag_*` namespace) |
 | **Deployment** | Vercel (auto-deploy from `main`) |
-| **Testing** | Vitest 3, jsdom environment |
-| **KB Pattern** | llm-wiki++ v2.11 (plan-only topology, Cursor adapter) |
+| **Testing** | Vitest 3 (jsdom) + Playwright (E2E Chromium) |
+| **KB Pattern** | llm-wiki++ **v2.52** (full-stack-agents topology, Cursor + Claude Code adapters) |
 
 ### GitHub Repo
 - **Owner**: soli92
@@ -35,12 +35,33 @@ A **personal portfolio + AI copilot + centralized knowledge base** that aggregat
 ```
 soli-projects/
 ├── app/                          # Next.js App Router
-│   ├── page.tsx                  # Home — placeholder "Coming soon"
+│   ├── page.tsx                  # Dashboard: lista progetti attivi
 │   ├── layout.tsx                # Root layout, metadata, Google Fonts, SoliDS CSS
-│   └── globals.css               # Tailwind directives + SoliDS CSS import
-├── components/                   # UI components (scaffold)
+│   ├── globals.css               # Tailwind directives + SoliDS CSS import
+│   ├── login/page.tsx            # Login (password singola HMAC)
+│   ├── wiki/
+│   │   ├── page.tsx              # /wiki — indice wiki navigabile (raggruppato per tipo)
+│   │   └── [...slug]/page.tsx    # /wiki/<slug> — viewer singola pagina markdown
+│   ├── tasks/
+│   │   └── page.tsx              # /tasks — task cross-progetto (operativi + strategici)
+│   └── projects/
+│       └── [slug]/page.tsx       # /projects/<slug> — dettaglio (overview/ideas/todos/directives)
+├── components/
+│   ├── layout/AppHeader.tsx      # Navbar (Dashboard, Wiki, Task, Esci)
+│   ├── projects/                 # ProjectCard, Header, Tabs, Todo/Idea list+form, SnapshotSection, DirectiveForm
+│   ├── wiki/                     # WikiPageCard, WikiPageViewer, WikiBreadcrumb, WikiSearch, WikiStatusBadge
+│   └── tasks/                    # CrossProjectTaskBoard, CrossProjectTaskCard, TaskFilters, KanbanSection, KanbanItemCard
 ├── lib/
-│   └── solids-package.test.ts    # Validation test: @soli92/solids range check
+│   ├── data/                     # Supabase data layer (projects, ideas, todos, snapshots)
+│   ├── actions/                  # Server actions (ideas, todos, kanban, directives)
+│   ├── auth/                     # HMAC session auth (actions, session)
+│   ├── wiki/                     # reader.ts (fs + gray-matter), render.ts (remark + wikilinks)
+│   ├── kanban/                   # reader.ts (EP/US/TSK parser from management/kanban/)
+│   ├── github/                   # client.ts (read), writer.ts (create files in remote repos)
+│   ├── supabase/                 # server.ts, browser.ts, types.ts
+│   ├── validation/               # Zod schemas
+│   ├── format/                   # relative.ts (Italian relative time)
+│   └── solids-package.test.ts    # Validates @soli92/solids range
 ├── raw/                          [L1 — immutable sources]
 │   ├── .extraction-manifest.json # Sync manifest
 │   ├── images/                   # Figure estratte
@@ -69,11 +90,12 @@ soli-projects/
 │   ├── episodic/                 # Run records
 │   ├── semantic/                 # Fatti consolidati
 │   └── procedural/              # Playbook riutilizzabili
-├── PATTERN.md                    # Contratto universale agent-agnostic (v2.11)
-├── factory.config.yaml           # Config: topology, routing, scheduler
+├── PATTERN.md                    # Contratto universale agent-agnostic (v2.52)
+├── factory.config.yaml           # Config: topology (full-stack-agents), code_path, vcs, routing, scheduler
+├── adapters/cursor/manifest.yaml # Registro adapter (multi-adapter v2.13)
 ├── .cursor/
 │   ├── rules/                    # Adapter Cursor: ruoli PATTERN §2
-│   │   ├── factory-contract.mdc  # Pointer al contratto + mapping ruoli
+│   │   ├── factory-contract.mdc  # Regole locali del progetto (sempre attivo)
 │   │   ├── orchestrator.mdc
 │   │   ├── wiki-keeper.mdc
 │   │   ├── sync-docs.mdc
@@ -81,22 +103,20 @@ soli-projects/
 │   │   ├── lead-architect.mdc
 │   │   ├── tpm.mdc
 │   │   ├── wiki-query.mdc
-│   │   └── wiki-lint.mdc
-│   └── skills/                   # Procedure canoniche (fat skills)
-│       ├── citation-rules/
-│       ├── ingest-protocol/
-│       ├── query-protocol/
-│       ├── lint-checks/
-│       ├── wiki-gap-protocol/
-│       ├── wiki-log-entry/
-│       ├── scrivi-wiki-page/
-│       ├── scrivi-epica/
-│       ├── scrivi-user-story/
-│       ├── scrivi-task/
-│       ├── apri-question/
-│       ├── promote-status/
-│       └── heal-protocol/
-├── .github/workflows/ci.yml     # CI: lint + type-check + test + build
+│   │   ├── wiki-lint.mdc
+│   │   ├── be-dev.mdc            # Dev-agent: lib/** + server actions (full-stack-agents)
+│   │   ├── fe-dev.mdc            # Dev-agent: app/**/*.tsx + components/**
+│   │   ├── db-dev.mdc            # Dev-agent: sql/** + schema Supabase pm_*
+│   │   ├── qa-dev.mdc            # Dev-agent: *.test.ts + e2e/**
+│   │   └── skills/               # Procedure canoniche (una .mdc per skill)
+│   └── commands/                 # Slash command
+├── e2e/                         # Playwright E2E tests
+│   ├── auth.spec.ts             # Login, redirect, logout
+│   ├── wiki.spec.ts             # Wiki index, search, page viewer
+│   ├── navigation.spec.ts       # Header nav links
+│   └── helpers.ts               # login() helper
+├── playwright.config.ts         # Playwright config (Chromium, port 3099)
+├── .github/workflows/ci.yml     # CI: lint + type-check + test + build + E2E
 ├── package.json
 ├── README.md
 ├── AGENTS.md                     # This file
@@ -106,23 +126,38 @@ soli-projects/
 
 ---
 
-## LLM Wiki KB (llm-wiki++ v2.11)
+## LLM Wiki KB (llm-wiki++ v2.52)
 
 ### Pattern
 
-Il repo segue il pattern **llm-wiki++** v2.11 (da [soli-multi-agents-factory](https://github.com/soli92/soli-multi-agents-factory)). Il contratto universale è in `PATTERN.md`; la configurazione in `factory.config.yaml`.
+Il repo segue il pattern **llm-wiki++** v2.52 (da [soli-multi-agents-factory](https://github.com/soli92/soli-multi-agents-factory)). Il contratto universale è in `PATTERN.md`; la configurazione in `factory.config.yaml`.
 
-### Topology: plan-only
+### Topology: full-stack-agents
+
+La factory non solo mantiene la KB, ma **sviluppa anche la propria app Next.js** (`code_path: "."`, VCS monorepo, single-committer su `main`).
 
 - **L1 `raw/`** — sorgenti immutabili (AGENTS.md, AI_LOG.md, README.md dai repo soli92)
 - **L2 `wiki/`** — wiki strutturata con citazioni e wikilink
-- **L3 `management/`** — epiche, storie, task per consumo umano
+- **L3 `management/`** — epiche, storie, task (consumati dai dev-agent o da umani)
 - **L4 `design_&_architecture/`** — architettura e ADR
-- **L5** — non attivo (nessun dev-agent)
+- **L5 `code_path: "."`** — codice dell'app (app/, lib/, components/), prodotto dai dev-agent
+
+### Routing (TSK → consumer)
+
+- `be`, `fe`, `db`, `qa` → **agent** (dev-agent dedicati)
+- `infra` → **human** (deploy Vercel)
+
+I dev-agent rispettano scope di scrittura chiusi: `be-dev` → lib/** + server actions; `fe-dev` → app/**/*.tsx + components/**; `db-dev` → sql/** + schema pm_*; `qa-dev` → *.test.ts + e2e/**. DoD: `npm run type-check` + `npm test` + `npm run lint` (+ `npm run test:e2e` per FE/flussi). Commit per-task con gate umano (mai push automatici).
 
 ### Adapter Cursor
 
-I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.cursor/skills/` (procedure). Vedi `.cursor/rules/factory-contract.mdc` per il mapping completo.
+I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.cursor/rules/skills/` (procedure) + `.cursor/commands/`. Sono copie dei template del master v2.52 (contratto Cursor 2.42): non modificarle. Le regole locali stanno solo in `.cursor/rules/factory-contract.mdc`, sempre attivo.
+
+### Adapter Claude Code
+
+Dalla v2.52 anche `.claude/{agents,skills,commands}/` contiene l'adapter completo (registrato in `factory.config.yaml#adapters`). Il contratto è diviso in `PATTERN.md` (indice, §0-§11) + `PATTERN-{integration,runtime,governance,capabilities}.md`. Elenco delle capability: `CAPABILITIES.md`.
+
+I moduli `visual/`, `voice/`, `vendor/`, `schemas/` e `tools/` appartengono alla factory: `visual/web` e `tools/migration/test` sono esclusi da type-check e lint dell'hub.
 
 ### Operazioni principali
 
@@ -136,6 +171,7 @@ I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.curs
 | Plan (epiche/storie) | "pianifica da wiki" | PM |
 | Design | "disegna architettura" | Architect |
 | Task | "genera task da design" | TPM |
+| **Develop (consuma TSK)** | "sviluppa <TSK-id>" | be/fe/db/qa-dev |
 | Promote | "promote <path> <status>" | Orchestrator |
 | Heal | "heal <lint-report>" | Wiki Keeper |
 
@@ -144,9 +180,65 @@ I ruoli PATTERN §2 sono implementati come `.cursor/rules/` (identità) + `.curs
 Repository indicizzati nella KB (16):
 `soli-agent`, `soli-prof`, `soli-projects`, `soli-platform`, `solids`, `Koollector`, `soli-dome`, `pippify`, `bachelor-party-claudiano`, `casa-mia-fe`, `casa-mia-be`, `soli-dm-fe`, `soli-dm-be`, `llm-wiki-template`, `soli-obsidian-vault`, `soli-multi-agents-factory`.
 
-### Git submodule per i consumer
+### Git submodule for consumers
 
-Gli altri repo includeranno `soli-projects` come submodule per accedere a `wiki/`, `management/`, e `memory/`. Path consigliato: `.kb/` o `knowledge-base/`.
+Other repos include `soli-projects` as a submodule to access `wiki/`, `management/`, and `memory/`.
+
+**Setup (from vertical repo root):**
+```bash
+git submodule add https://github.com/soli92/soli-projects.git .soli-projects
+git commit -m "chore: add soli-projects KB as submodule"
+```
+
+**Convention for vertical agents:**
+- **Read** `.soli-projects/wiki/` for cross-project context
+- **Write** to `.soli-projects/raw/` (new sources) or `.soli-projects/management/kanban/` (tasks)
+- Commit and push the submodule changes; the parent repo tracks the new SHA
+
+**Updating the submodule (from vertical repo):**
+```bash
+cd .soli-projects && git pull origin main && cd .. && git add .soli-projects && git commit -m "chore: update KB submodule"
+```
+
+### Directives (hub → vertical repos)
+
+soli-projects can send directives to vertical repos via GitHub Contents API. Each vertical repo should have a `directives/` folder (gitkeep). Directives follow this format:
+
+```yaml
+---
+id: DIR-<timestamp>
+from: soli-projects
+date: YYYY-MM-DD
+priority: low|medium|high|critical
+wiki_refs: ["wiki/concepts/rag-pipeline"]
+---
+# Title
+Body of the directive...
+```
+
+The vertical repo's ingest/PM flow picks up files from `directives/` and processes them. The hub UI for sending directives is at `/projects/<slug>?tab=directives`.
+
+---
+
+## Hub application features
+
+### Wiki Navigator (`/wiki`)
+
+Server-rendered wiki browser backed by the filesystem (`wiki/` directory).
+- `lib/wiki/reader.ts` — `listWikiPages()`, `getWikiPage(slug)`, `searchWikiPages(query)` via `gray-matter` frontmatter parsing
+- `lib/wiki/render.ts` — remark → remark-gfm → remark-rehype → rehype-raw → rehype-sanitize → rehype-stringify pipeline (sanitized HTML) with `[[wikilink]]` resolution and `[^src:]` citation formatting
+- Route `/wiki` — index grouped by type (source, concept, entity, synthesis)
+- Route `/wiki/[...slug]` — single page viewer with breadcrumb, frontmatter badges, rendered markdown
+
+### Cross-Project Task Manager (`/tasks`)
+
+Two data sources, one unified view:
+- **Operativi** (tab) — `pm_todos` from Supabase, aggregated across all projects via `listAllTodos()` with join to `pm_projects`; filterable by project, status, priority; switchable list/board view
+- **Strategici** (tab) — EP/US/TSK markdown files from `management/kanban/` parsed by `lib/kanban/reader.ts`
+
+Server actions:
+- `lib/actions/kanban.ts` — `createKanbanTaskAction`, `updateKanbanStatusAction` (write/update `.md` files)
+- `lib/actions/directives.ts` — `createDirectiveAction` (push to vertical repo via GitHub API)
 
 ---
 
@@ -160,6 +252,8 @@ npm run lint         # ESLint (flat config)
 npm run type-check   # tsc --noEmit
 npm test             # Vitest run (CI mode)
 npm run test:watch   # Vitest watch mode
+npm run test:e2e     # Playwright E2E (Chromium, starts dev server on 3099)
+npm run test:e2e:headed  # Playwright E2E with visible browser
 ```
 
 ---
@@ -168,17 +262,29 @@ npm run test:watch   # Vitest watch mode
 
 | File | Purpose |
 |------|---------|
-| `PATTERN.md` | Contratto universale agent-agnostic v2.11 |
-| `factory.config.yaml` | Config factory: topology, routing, scheduler |
+| `PATTERN.md` | Contratto universale agent-agnostic v2.52 |
+| `factory.config.yaml` | Config factory: topology (full-stack-agents), code_path, vcs, routing, scheduler |
 | `wiki/index.md` | Overview KB + navigazione |
 | `wiki/log.md` | Operation log (append-only) |
 | `wiki/gaps.md` | Feedback loop gap |
 | `management/roadmap.md` | Release planning cross-progetto |
 | `management/questions.md` | Gate domande bloccanti |
-| `app/page.tsx` | Home page — scaffold placeholder |
-| `app/layout.tsx` | Root layout — metadata, Google Fonts, SoliDS CSS |
+| `app/page.tsx` | Dashboard — lista progetti attivi |
+| `app/wiki/page.tsx` | Wiki navigator index |
+| `app/wiki/[...slug]/page.tsx` | Wiki page viewer |
+| `app/tasks/page.tsx` | Cross-project task manager |
+| `app/projects/[slug]/page.tsx` | Project detail (overview/ideas/todos/directives) |
+| `lib/wiki/reader.ts` | Wiki filesystem reader (gray-matter) |
+| `lib/wiki/render.ts` | Wiki markdown renderer (remark + wikilinks) |
+| `lib/kanban/reader.ts` | Kanban file parser (EP/US/TSK) |
+| `lib/github/writer.ts` | GitHub Contents API writer (directives) |
+| `lib/data/todos.ts` | Todo data layer incl. `listAllTodos()` cross-project |
+| `lib/actions/kanban.ts` | Server actions for kanban CRUD |
+| `lib/actions/directives.ts` | Server action for pushing directives to repos |
 | `lib/solids-package.test.ts` | Validates `@soli92/solids` dependency range |
-| `tailwind.config.ts` | SoliDS Tailwind preset |
+| `playwright.config.ts` | Playwright E2E config (Chromium, dev server port 3099) |
+| `e2e/*.spec.ts` | E2E tests: auth, wiki, navigation |
+| `tailwind.config.ts` | SoliDS Tailwind preset + typography plugin |
 
 ---
 
@@ -231,7 +337,8 @@ This repository is in **`CORPUS_REPOS`** on [soli-prof](https://github.com/soli9
 Workflow: `.github/workflows/ci.yml`
 - Trigger: push to `main`, pull_request
 - Node 22 on ubuntu-latest
-- Steps: checkout → setup-node (cache npm) → npm ci → lint → type-check → test → build
+- **Job `ci`**: checkout → setup-node (cache npm) → npm ci → lint → type-check → test → build
+- **Job `e2e`** (needs `ci`): checkout → setup-node → npm ci → install Playwright browsers → run E2E tests → upload report artifact. Auth env vars (`SOLI_PROJECTS_SESSION_SECRET`, `SOLI_PROJECTS_PASSWORD`) set in CI env. Tests cover auth, wiki, and navigation flows (no Supabase needed). Playwright report retained 7 days.
 
 ---
 

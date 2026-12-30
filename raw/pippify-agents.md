@@ -31,3 +31,10 @@ Questo repository è in **`CORPUS_REPOS`** su [soli-prof](https://github.com/sol
 
 - Non committare segreti (JWT, Supabase, R2, cookie YouTube); solo `*.example`.
 - Modifiche che toccano più cartelle: verificare coerenza URL API e CORS tra CRA e Express.
+
+## Known edge cases & gotchas
+
+- **Runtime Vercel per ytdl-core**: sulle API route Next, `ytdl-core` fallisce su runtime Edge/non-Node; qui va forzato `export const runtime = 'nodejs'`. Fix `f7fdd4d` (vedi AI_LOG, Fase 2).
+- **Video YouTube non risolvibili con solo getInfo**: alcuni video non passano con il solo flusso `getInfo`; in questo repo il percorso più robusto è `yt-dlp` con cookie utente. Riferimenti `908f8da`, `83ec916`, `27f1cc1` (vedi AI_LOG, Fase 3).
+- **Errore "No such format found"**: la selezione del formato audio può fallire su video specifici, quindi l'import va gestito con fallback/errore esplicito invece di fallire in modo opaco. Fix `40171ae` (vedi AI_LOG, "Problemi tecnici risolti").
+- **Anti-bot YouTube e UX**: i blocchi anti-bot hanno richiesto messaggi errore localizzati (IT) e documentazione ToS dedicata, non solo retry tecnici. Fix `65789e2` (vedi AI_LOG, Fase 3).

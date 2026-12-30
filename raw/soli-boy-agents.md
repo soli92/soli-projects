@@ -1,86 +1,76 @@
-# CLAUDE.md — soli-boy
+# AGENTS.md
 
-Questo repo è una **Agentic Factory llm-wiki++ v2.19** scaffoldata da `factory-bootstrap`.
-Segue il contratto universale definito in [`PATTERN.md`](PATTERN.md) (agent-agnostic,
-multi-adapter, compression layer a due assi).
+This repo is both the **Soli-boy** application (a multiplatform Game Boy / GBA emulator)
+and an "Agentic Factory" knowledge base. The runnable product lives in `packages/app`
+(Vite + React + TypeScript) with an Electron shell in `packages/desktop`. For project
+conventions and the factory pipeline, see `CLAUDE.md`, `README.md`, and `packages/app/README.md`.
 
-## Configurazione
+## Cursor Cloud specific instructions
 
-Vedi [`factory.config.yaml`](factory.config.yaml):
+Scope of this section: durable, non-obvious notes for running/testing the app. Standard
+commands are already documented in `packages/app/README.md` and `packages/app/package.json`
+(`dev`, `test`, `typecheck`, `build`, `e2e`).
 
-| Parametro | Valore |
-|---|---|
-| Topologia | `full-stack-agents` (be/fe/db/qa) |
-| Code path L5 | `./packages/app` (slug `app`, monorepo) |
-| Stack mode | `guided` |
-| VCS / kanban | GitHub (`soli92/soli-boy`, push-only mirror) |
-| Parallel scheduler | ON |
-| Code Quality Review (CQRL) | ON |
-| FE Visual Oracle (v2.17) | ON — `fe_correctness.enabled: true`, Playwright in `packages/app` |
-| Accessibility Testing (v2.18) | ON — `a11y.enabled: true`, agente `a11y-specialist`; richiede `axe-playwright` |
-| UX/UI Review & Design (v2.18) | ON — `ux_ui.enabled: true`, agenti `ux-ui-reviewer` + `ui-designer` (tool callable via ADR-064) |
-| FE Functional Oracle (EP-018) | OPT-IN — `fe_correctness.functional_oracle.enabled`; acceptance-spec in `code_quality/acceptance/`, esecutore `qa-dev` |
-| Compression OUTPUT (Caveman) | ON — `conservative` |
-| Compression CONTEXT (Graphify) | ON — `graphify-cloud`, target `app` |
+### Node version
+- The app requires **Node 24** (`engines: >=24`, CI uses Node 24). Node 24 is installed via
+  `nvm` and prepended to `PATH` in `~/.bashrc`, so **interactive/login shells already use it**
+  (`node -v` → v24). Non-login shells may instead resolve the older `/exec-daemon/node` that is
+  injected ahead in `PATH`; if a command needs Node 24 explicitly, run it via a login shell
+  (`bash -lc '...'`) or prepend `"$HOME/.nvm/versions/node/v24.18.0/bin"` to `PATH`. There is no
+  `engine-strict`, so `npm ci`/`npm install` succeed on either Node version (deps are pure
+  JS/WASM, no native compilation).
 
-## Adapter installati (PATTERN §12)
+### Running / testing the app (all commands run from `packages/app`)
+- Dev server: `npm run dev` (Vite on `http://localhost:5173`). The Vite config sends
+  cross-origin isolation headers (COOP/COEP) required for `SharedArrayBuffer` used by the
+  emulator cores — keep this in mind if proxying or changing the server.
+- Unit/integration: `npm test` (Vitest, jsdom). Typecheck: `npm run typecheck`. Build: `npm run build`.
+- E2e: `npm run e2e` (Playwright, Chromium). Chromium is installed via
+  `npx playwright install chromium`. The Playwright `webServer` auto-starts Vite on port 4173.
 
-| Adapter | Folder | Maturity |
-|---|---|---|
-| claude | `.claude/` | full reference |
-| cursor | `.cursor/` | full |
+### Emulator engine gotcha (important for manual testing)
+- The default emulator engine is CDN-based (EmulatorJS / Libretro cores) and will **not render
+  offline or in headless environments** (no network for the CDN cores) — the canvas stays black.
+- To exercise real emulation locally/headless, open the app with the query param
+  **`?engine=real`**, which forces the bundled WasmBoy (GB/GBC) / mGBA (GBA) engines. This is the
+  same flag the e2e tests use.
+- Manual ROM run flow: load a ROM via "Carica ROM" (free test ROMs are in
+  `packages/app/public/test-roms/`, e.g. `dmg-acid2.gb`), then select the imported tile in the
+  **"Libreria"** tab (selecting it auto-switches to Play and starts), then "Avvia". The canvas
+  then renders the game.
 
-Lo state filesystem (`wiki/`, `management/`, `raw/`, `memory/`, `code_quality/`) è
-**condiviso** fra gli adapter; ogni adapter scrive solo nel proprio folder (R.A1-R.A6).
-Single-committer `wiki/` enforced globalmente (R.A3): mai invocare `wiki-keeper` da due
-adapter contemporaneamente.
+### Flaky e2e tests
+- The real-emulation `@slow` e2e specs (`emulation-emulatorjs-engine`, `emulation-save`,
+  `emulation-gba-save`) are timing-flaky and occasionally fail with
+  "Error parsing the cartridge header" on the first attempt. CI sets `retries: 1`
+  (`process.env.CI`) and they pass on retry. Locally, run flaky specs with `CI=1` (or
+  `--retries=1`) to mirror CI rather than treating a first-attempt failure as a regression.
 
-## Layer (PATTERN §1)
+### Token Ledger (EP-022)
+- Capability **ON** in `factory.config.yaml` (`analytics.token_ledger.enabled: true`).
+- **Cursor Cloud Agent**: regola always-on `.cursor/rules/token-ledger-display.mdc` — ogni agente
+  appende l'one-liner `◉ TOKENS ...` a fine attività via `.cursor/tools/token-ledger-display.sh`.
+- **Token reali in Cloud Agent**: aggiungi il secret **`CURSOR_API_KEY`** (valore = la User API Key
+  `key_…` creata in Dashboard → Integrations/API Keys) in **Dashboard → Cloud Agents → Secrets**.
+  Verifica: `CLOUD_AGENT_ALL_SECRET_NAMES` deve includere `CURSOR_API_KEY`. **Riavvia** il Cloud Agent
+  dopo aver aggiunto il secret (le VM in corso non ricaricano i secret). Diagnostica:
+  `.cursor/tools/token-ledger-display.sh --diag`
+- **Desktop Cursor**: `.cursor/hooks.json` registra usage via hook `afterAgentResponse`/`stop` in
+  `.cursor/.token-ledger-state.json` (nota: questi hook non sono ancora wired su Cloud Agent).
+- Script: `python3 .claude/tools/analytics/show-session-tokens.py --always-print`
+- Fine wave: `auto_call_on_wave_close: true` → box `--full` nel riepilogo orchestrator.
 
-- **L1** `raw/` — input multi-sorgente (read-only, solo Sync agents).
-- **L2** `wiki/` — wiki llm-style append-only (`log.md`). Single-committer (`wiki-keeper`).
-- **L3** `management/` — kanban EP/US, roadmap, questions (PM).
-- **L4** `design_&_architecture/` + `management/kanban/**/TSK-*.md` (Arch + TPM).
-- **L5** `packages/app/` — codice (dev-agent be/fe/db/qa).
-- **Side-channel**: `memory/`, `code_quality/`, `.graphify-state/` (non versionato).
+## Codex e Agentic Factory
 
-## Quick start
+Per richieste Factory leggi [.codex/FACTORY.md](.codex/FACTORY.md).
+Usa `$factory-<comando>` per i comandi e `$factory-protocol <nome>` per i protocolli.
+Se il client non espone le skill, interpreta anche “Factory <comando>” e i nomi
+`/comando` ricevuti in chat leggendo direttamente la relativa SKILL.md in
+`.agents/skills/factory-<comando>/`. Accetta solo nomi presenti nel catalogo.
+Per un ruolo esplicito leggi il profilo in `.codex/agents/` e il file indicato.
+Segui gli stessi limiti anche in esecuzione sequenziale.
 
-- Stato + wave dispatch parallelo: `/run`
-- Ingest PDF da `raw/`: `/sync-docs` → poi `wiki-keeper`
-- Domanda al wiki: `/query <domanda>`
-- Health check / heal: `/lint` · `/heal`
-- Topologia / routing: `/topology`
-- Consumare un TSK con dev-agent: `/dev <TSK-id>`
-- Code review di un TSK done: `/review <TSK-id>` (loop bounded da `max_iterations: 3`)
-- **Visual oracle su TSK FE**: `/visual-oracle <TSK-id> [--dry-run]` — render headless +
-  screenshot multi-viewport/tema + critica visiva (ordering `develop → visual-oracle →
-  review`; vedi [`wiki/runbooks/visual-oracle-installation.md`](wiki/runbooks/visual-oracle-installation.md))
-- **Accessibility scan (v2.18)**: `/a11y <target>` — scan WCAG 2.2 AA (URL | file | dir build |
-  TSK-id) via `run_a11y_scan`; regola di neutralità (`manual_checks` N≥1, non sostituisce audit
-  EAA/ADA); vedi [`wiki/runbooks/accessibility-testing-runbook.md`](wiki/runbooks/accessibility-testing-runbook.md)
-- **UX/UI review (v2.18)**: `/ux-ui-review <target>` — critica usabilità su rubrica anti-soggettività
-  (Nielsen + dimensioni UI/flusso); ordering `develop → visual-oracle → ux-ui-review → code-review`;
-  vedi [`wiki/runbooks/ux-ui-review-runbook.md`](wiki/runbooks/ux-ui-review-runbook.md)
-- **UX/UI design (v2.18)**: `/ux-ui-design <brief>` — wireframe/spec/flussi/copy (no-auto-eval: passa
-  sempre alla review); vedi [`wiki/runbooks/ux-ui-design-runbook.md`](wiki/runbooks/ux-ui-design-runbook.md)
-- **Functional oracle (EP-018, opt-in)**: `/functional-oracle <TSK-id|app>` — *esercita* il flusso reale
-  (serve app + carica fixture ROM + interazione Playwright + asserzioni domain-agnostic + verdict
-  deterministico, critic LLM advisory). Acceptance-spec in
-  [`code_quality/acceptance/soliboy.acceptance.yaml`](code_quality/acceptance/soliboy.acceptance.yaml);
-  ordering `develop → visual-oracle → ux-ui-review/a11y → functional-oracle → code-review`.
-- Pubblicare kanban su GitHub: `/kanban-publish [show|run|dry-run]`
-- Premortem su epica/feature: `/premortem`
-- **Compression output**: `/compression [show|set|policy|dry-run]`
-- **Compression context (graph)**: `/graphify-sync app` → popola `.graphify-state/`
-  (prerequisito: `graphify >= 0.8.22`, vedi [`wiki/runbooks/graphify-installation.md`](wiki/runbooks/graphify-installation.md))
-
-## Vincoli inviolabili (estratto PATTERN §7)
-
-- R.1 L1 read-only · R.2 zero invenzione · R.3 citazione obbligatoria · R.5 append-only
-  log/gaps · R.8 scope di scrittura chiuso per ruolo · R.12 wiki single-committer ·
-  R.14 VCS gate umano · R.15 cross-tool publish gate umano · R.16 CQRL `reject` = gate
-  umano · R.18 **compression mai sugli artefatti persistenti, mai verso utente, mai su
-  propagate-resolution**.
-- Compression: R.C1 (`to_user`/`to_artifact`/`propagate_resolution` sempre off) ·
-  R.G5 (`.graphify-state/` write-restricted, solo `graphify-sync`).
+Preserva le fonti L1, cita le evidenze e mantieni log e gap append-only.
+Solo wiki-keeper scrive la wiki, con un unico autore attivo tra tutti i client.
+Rispetta gli ambiti dei ruoli e i gate umani su reject, VCS e pubblicazione.
+Le istruzioni Cursor Cloud e i suoi hook di telemetria sono specifici di Cursor.

@@ -126,3 +126,12 @@ created: 2026-05-25
 - Updated: raw/.extraction-manifest.json, wiki/index.md (19 → 24 progetti), wiki/purpose.md, factory.config.yaml (cross_project_repos)
 - Contradictions: README di soli-pc-factory (v2.48) e AGENTS.md di soli-frames (prodotto non implementato) superati dal codice; segnalati nelle pagine
 - Notes: i repository sono privati e questa wiki è pubblica, quindi le fonti sono sintesi senza indirizzi, dettagli di sicurezza e dati personali.
+
+## 2026-12-30 — Sync raw/ dai repo (sync-docs)
+
+- **Re-sync 17 repo standard** via `gh` CLI (AGENTS.md, AI_LOG.md, README.md → `raw/`): soli-agent, soli-prof, soli-projects, soli-platform, solids, Koollector, soli-dome, soli-boy, pippify, bachelor-party-claudiano, casa-mia-fe, casa-mia-be, soli-dm-fe, soli-dm-be, llm-wiki-template, soli-obsidian-vault, soli-multi-agents-factory
+- **Preservati i 5 repo recenti** (serata-magic, soli-frames, soli-os, soli-console, soli-pc-factory — sync 2026-12-27) e wise-planeswalker/agentic-value-investor-application
+- **6 repo privati recuperati** via `gh` CLI con token GitHub (soli-agent, soli-platform, pippify, bachelor-party-claudiano, soli-obsidian-vault, soli-multi-agents-factory)
+- Updated: `raw/.extraction-manifest.json` (timestamp aggiornato a 2026-12-30)
+- Notes: riallineamento git dopo divergenza (locale v2.48 vs remoto v2.52). Adottato v2.52 come base, riapplicato il sync raw/ sopra.
+

@@ -1,179 +1,104 @@
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![CI](https://github.com/soli92/soli-multi-agents-factory/actions/workflows/ci.yml/badge.svg)](https://github.com/soli92/soli-multi-agents-factory/actions/workflows/ci.yml)
+
+<p align="center"><img src="docs/assets/logo.svg" alt="" width="392" height="64"></p>
+
 # Soli Multi-Agents Factory
 
-> Un **meta-framework agentico**: data una cartella di file grezzi (`raw/`),
-> compila una wiki citation-grounded (`wiki/`) e, su quella, pilota una pipeline
-> supervisor-worker che produce progetti IT — webapp, applicazioni native,
-> librerie — attraverso agenti specializzati.
+**English** · [Italiano](README.it.md)
 
-Linguaggio del contenuto: **italiano**. Schema (frontmatter, slug, codice) in inglese, per convenzione.
+> An agentic meta-framework that turns a folder of documents into a **cited wiki**, and the wiki into
+> **traceable work**: epics, tasks, code and review, done by specialized agents that must show
+> evidence before they close anything.
+>
+> **v2.52** (current, 2026-12-22) · [what changed](CHANGELOG.md) · an open case study, maintained by one person.
 
----
+## The chain
 
-## Cos'è
+```mermaid
+flowchart LR
+    raw["raw/<br/>your documents"] --> wiki["wiki/<br/>cited pages"]
+    wiki --> plan["epics and stories<br/>product-manager"]
+    plan --> tasks["atomic tasks<br/>lead-architect, tpm"]
+    tasks --> code["code<br/>dev agents"]
+    code --> review["review<br/>code-reviewer"]
+    review --> done["closure with evidence<br/>wiki/log.md"]
+```
 
-Due cose in un solo repo, by design:
+Every arrow is a file in git, and every link can be checked: a wiki page cites the file in `raw/`, a
+task names its story, a closure names the command it ran.
 
-1. **Substrato (LLM Wiki, à la Karpathy)**. Documenti grezzi immutabili in
-   `raw/` → un LLM li compila in pagine wiki interconnesse, ogni claim
-   citato. Le operazioni canoniche sono `ingest`, `query`, `lint`.
-2. **Factory multi-agente**. Sopra il substrato girano agenti specializzati
-   (`product-manager`, `lead-architect`, `tpm`) che producono epic, user
-   story, ADR, OpenAPI, task — con citazioni alla wiki e gate di confidence fra layer.
+## What makes it different
 
-L'orchestrator suggerisce, turno per turno, il prossimo step in base allo stato.
+- **Claims are cited.** Every statement in the wiki points to its source, and `/lint` reports the
+  ones that don't.
+- **`done` is derived, not chosen.** A task closes only when its acceptance criteria are verified.
+  The files it touched are compared by running `git`, not from memory. A waiver is allowed, but never
+  a silent one.
+- **Limits are written next to features.** What a capability does *not* do is part of its
+  documentation. See [guarantees and limits](docs/GUARANTEES.md).
 
----
+## Try it
 
-## Contratto
+Only the Claude Code adapter is the full reference ([status of the others](docs/STATUS.md)).
 
-- [`PATTERN.md`](PATTERN.md) — **contratto universale agent-agnostic** v2.11. Single source of truth per il pattern.
-- [`CLAUDE.md`](CLAUDE.md) — pointer all'adapter Claude Code in `.claude/`.
-- [`factory.config.yaml`](factory.config.yaml) — configurazione factory (topology, code_path, vcs, stack_mode, routing, kanban_publish, scheduler).
+```bash
+git clone --depth=1 https://github.com/soli92/soli-multi-agents-factory.git ~/meta-framework
+cd ~/meta-framework && claude
+# inside Claude Code:
+/factory-bootstrap my-factory ~/my-factory
+```
 
-Altri adapter (`.cursor/`, `.openai/`, …) possono coesistere sullo stesso repo finché rispettano `PATTERN.md`.
+Then ingest a document and ask the new wiki a question: [QUICKSTART](QUICKSTART.md).
 
-## Topologie (v2.7)
+To see the full chain on real work first, read the [trace of an epic](docs/trace/README.md) of this
+repository, which is developed with the factory itself.
 
-| Topologia | Dev-agent attivi | Caso d'uso |
-|---|---|---|
-| `knowledge-only` | nessuno | Knowledge factory pura |
-| `plan-only` | nessuno | Arrivo fino a TSK, consumer umano (default storico) |
-| `full-stack-agents` | be-dev, fe-dev, db-dev, qa-dev | Tutto agentico end-to-end |
-| `hybrid-be-agents` | be-dev, db-dev | BE/DB agentici, FE/QA umani |
-| `hybrid-fe-agents` | fe-dev | FE agentico, BE/DB/QA umani |
-| `custom` | sottoinsieme | A la carte |
+## Audience
 
-Switch a runtime: `/topology set <nome>`. Override one-shot di un TSK: `/dev <TSK-id>`.
+This is a **personal research project** by **[@soli92](https://github.com/soli92)**, published as an
+**open case study**: a laboratory on how to govern a pipeline of AI agents (supervisor-worker
+orchestration, a citation-grounded knowledge base, explicit gates between layers).
 
-## VCS integration (v2.8)
+**What it's for**: studying the method, reusing the parts that fit, and seeing what worked and what
+did not, with the evidence kept in the repo.
 
-Cinque modalità per la relazione fra factory repo e codice prodotto (L5):
+**What it does not promise**: no support, SLA or public roadmap; no issue triage and no promise to
+review contributions. It is maintained by **one person** (bus factor = 1), a risk declared rather
+than hidden ([premortem, elephant E2](wiki/syntheses/framework-critical-analysis-premortem.md)). If the maintainer stops, the factory keeps working: it is files and git, with no service
+behind it. It does depend on the features of the agent runtime. See [status](docs/STATUS.md).
 
-| Mode | Significato |
+**What it is not**: not a SaaS or an installable app; not a wrapper around a consumer LLM API (it
+needs Claude Code or an equivalent adapter); not an IDE replacement; it does not generate code
+without human supervision (explicit gates, PATTERN §7 r.16).
+
+## Where to go next
+
+| If you want to | Read |
 |---|---|
-| `none` | Nessun L5 (knowledge-only o plan-only) |
-| `monorepo` | L5 dentro al factory repo |
-| `submodule` | L5 come git submodule |
-| `sibling` | L5 in altro clone, repo separato |
-| `external` | Path opaco, factory non coordina git |
+| Follow a reading order for your role (evaluate, use, extend, govern) | [Start here](docs/START-HERE.md) |
+| Try it | [QUICKSTART](QUICKSTART.md) |
+| Understand the method in about 30 minutes | [`pattern-in-one-page.md`](wiki/getting-started/pattern-in-one-page.md) |
+| Know what it guarantees, and what not | [Guarantees and limits](docs/GUARANTEES.md) · [Status](docs/STATUS.md) |
+| Find a capability by use case | [`CAPABILITIES.md`](CAPABILITIES.md), the [interactive guide](https://soli-multi-agents-factory.vercel.app), or `/help <question>` inside Claude Code |
+| Set it up in depth (adapters, topologies, multi-repo, invariants) | [Technical reference](docs/reference.md) |
+| Read the full contract | [`PATTERN.md`](PATTERN.md), an index with modules |
+| Read articles on the method | [`pubblicazioni/`](pubblicazioni/) |
+| See what changed | [`CHANGELOG.md`](CHANGELOG.md) |
 
-La skill [`vcs-handoff`](.claude/skills/vcs-handoff.md) propone i commit cross-repo; **gate umano obbligatorio** per ogni operazione VCS (mai `push`/`clone`/`submodule add` automatici, PATTERN.md §7 r.14). Vedi [[vcs-and-code-path]] per i dettagli.
+Content language: the wiki, the kanban and most of the documentation are in **Italian**; the entry
+pages (this README, QUICKSTART, guarantees, status) are in both languages. Schema (frontmatter,
+slugs, code) is in English, by convention.
 
-## Parallel scheduler (v2.11)
+## License
 
-Lo scheduler vive nell'Orchestrator (§2) e riconosce a runtime le finestre in cui più operazioni o sub-agent possono essere dispatchati in parallelo senza violare gli invarianti del framework (single-committer §7 r.12, append-only §7 r.5, gate cross-tool §7 r.15).
+**[Apache License 2.0](LICENSE)** (SPDX `Apache-2.0`), choice recorded in
+[ADR-057](design_&_architecture/decisions/ADR-057.md). Copyright attribution in [`NOTICE`](NOTICE).
+The subset adapted from [`soli92/llm-wiki-template`](https://github.com/soli92/llm-wiki-template)
+remains under MIT.
 
-| Concetto | Valore di default |
-|---|---|
-| Input frontmatter | `depends_on` (EP/US/TSK), `blocked_by` (TSK, esteso da US), `code_path` (TSK, glob L5) |
-| Algoritmo | Build DAG `E_dep ∪ E_conf` → toposort + level grouping → graph-coloring partition |
-| Cap fan-out | `max_parallel: 4` (R.S3) |
-| Gate umano | `parallel_gate_threshold: 3` sub-agent (R.S4) |
-| Policy file vuoto | `empty_code_path_policy: serial` (conservativo) |
-| Domini attivi | ingest, develop, lint, query, sync |
-| Domini off | plan, design, publish |
+> **IP caveat** (ADR-057): copyright is attributed to Simone Olivieri (soli92). If the work falls
+> under employer IP policy, the `NOTICE` attribution must be reconciled with Accenture legal before
+> public distribution. The license choice (Apache 2.0) remains valid in both cases.
 
-Disattivabile con `scheduler.enabled: false` (comportamento legacy seriale). Otto regole inviolabili (R.S1–R.S8) garantiscono safety-by-default. Vedi [[parallel-scheduler]] (concept) + [[migration-v211]] (runbook) + [PATTERN.md §18](PATTERN.md).
-
----
-
-## Struttura
-
-```
-.
-├── PATTERN.md                  # ★ contratto universale (v2.11)
-├── CLAUDE.md                   # pointer adapter Claude Code
-├── factory.config.yaml         # ★ config: topology, code_path, stack_mode, routing, kanban_publish, scheduler
-├── raw/                        # L1: documenti grezzi (immutable)
-├── wiki/                       # L2: wiki llm-style karpathy
-│   ├── sources/ concepts/ entities/ syntheses/
-│   ├── runbooks/ incidents/
-│   ├── index.md log.md gaps.md
-├── management/                 # L3: kanban, roadmap, questions
-├── design_&_architecture/      # L4: BE/FE/API/DB + ADR
-├── <code_path>/                # L5 (v2.7): codice prodotto, può essere ESTERNO al repo
-├── memory/                     # persistenza cross-conversazione
-│   ├── episodic/ semantic/ procedural/
-└── .claude/
-    ├── agents/                 # 8 core + 0..4 dev-agent (in base a topology)
-    ├── commands/               # /run /sync-docs /query /lint /promote /heal
-    │                           # + /dev /topology (se topology include dev-agent)
-    ├── skills/                 # template + procedure (+ dev-protocol, tech-scout in v2.7)
-    └── settings.json
-```
-
----
-
-## Come si usa (workflow tipico)
-
-```
-1.  Drop dei PDF/MD in raw/ (naming: YYYY-MM-DD-<slug>.<ext>)
-2.  /sync-docs                      → estrae testo + immagini in raw/*.txt e raw/images/
-3.  /run                            → orchestrator: suggerisce di invocare wiki-keeper
-4.  wiki-keeper                     → wiki/sources, wiki/concepts, wiki/entities
-5.  /lint                           → check periodico
-6.  /run                            → gate L2 OK → product-manager
-       └─ product-manager           → management/kanban/EP-*/US-*/, roadmap.md
-7.  /run                            → gate questions (graduato v2.6) → lead-architect
-       └─ lead-architect            → design_&_architecture/
-       └─ tech-scout (se stack_mode=auto, v2.7) → raw/tech_stack.md.proposal
-8.  /run                            → tpm
-       └─ tpm                       → TSK con layer:+consumer: (da routing) + sprint.md
-9.  /run                            → (v2.7) suggerisce /dev <TSK-id> per TSK consumer=agent
-       └─ /dev TSK-XXX              → be-dev|fe-dev|db-dev|qa-dev scrive in <code_path>/
-```
-
-Gli step si ripetono iterativamente. Cambio topologia a runtime: `/topology set <nome>`.
-
----
-
-## Invarianti hard (vedi PATTERN.md §7)
-
-1. `raw/` è **immutabile** (eccetto sync-docs).
-2. Zero invenzione: info assente → `wiki/gaps.md` o `management/questions.md`.
-3. Citazione obbligatoria su ogni claim non triviale.
-4. Wikilink `[[…]]` per link interni, mai path relativi.
-5. `wiki/log.md` append-only.
-6. Scope di scrittura chiuso per ruolo.
-7. `management/questions.md` con `status: open` blocca L4.
-8. `raw/tech_stack.md` priorità assoluta (standards non si sostituiscono).
-9. `memory/` non è wiki/.
-
-Differenza dalle versioni P0/P1/P2 (pre-v2.2): **niente hook bash di enforcement deterministico**. Il rispetto del contratto è LLM-trust, verificato dal `wiki-lint` (read-only report) e dall'umano in review. La pulizia di questo trade-off è documentata in [PATTERN.md §12](PATTERN.md#12--versioning).
-
----
-
-## Migrazione da implementazioni P0/P1/P2
-
-Il repo è stato migrato da una versione con hook-enforcement + two-phase commit + JSON Schemas + verifier subagent + tenant standards gate. Il runbook completo della migrazione è in [`wiki/runbooks/migration-v22.md`](wiki/runbooks/migration-v22.md). I post-mortem degli incidenti che hanno portato a quella implementazione sono preservati in [`wiki/incidents/`](wiki/incidents/) come archeologia.
-
----
-
-## Stato attuale
-
-Il bootstrap originale ha creato lo scaffold + alcune pagine concept/entity/source/runbook/incident. Il repo è ora in stato **v2.11** dopo le migrazioni del 2026-05-18 (v2.2), 2026-05-19 (v2.3 → v2.5), 2026-05-20 (v2.6 → v2.7 → v2.8), 2026-05-22 (v2.9 — Sync adapters multi-sorgente: PDF + Figma; v2.10 — Publisher adapters multi-target: GitHub Issues, contratto pronto per GitLab/Jira/Linear; v2.11 — Parallel scheduler DAG-driven con `depends_on`/`blocked_by`/`code_path` frontmatter, 5 domini di parallelismo attivi di default, 8 regole inviolabili R.S1–R.S8).
-
-Prossimi passi suggeriti:
-1. Eventuale `tech_stack.md` in `raw/` per vincoli tecnologici, oppure abilita `stack_mode: auto` in `factory.config.yaml` per usare `tech-scout`.
-2. `/run` per il dashboard di stato + wave dispatch parallelo se ≥ 2 candidati (v2.11).
-3. `wiki-keeper` per il primo ingest reale.
-4. `/topology show` per vedere la topologia corrente; `/topology set <nome>` per cambiarla.
-5. Per nuovi sprint, popolare `depends_on:` + `code_path:` nei TSK per abilitare il parallelismo (PATTERN §18). Default conservativo: artefatti senza `code_path:` sono serializzanti.
-
----
-
-## Credits & provenance
-
-- **LLM Wiki pattern** — [Andrej Karpathy's gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), April 2026.
-- **Schema agent-agnostic** — [`soli92/llm-wiki-template`](https://github.com/soli92/llm-wiki-template), MIT.
-- **Spec-driven specifications** — [GitHub Spec Kit](https://github.com/github/spec-kit).
-- **Layered memory** — [Mem0 — State of AI Agent Memory 2026](https://mem0.ai/blog/state-of-ai-agent-memory-2026).
-- **Claude Code subagents + skills** — [Claude Code Docs](https://code.claude.com/docs/en/sub-agents).
-
-Il meta-prompt canonico che riproduce il pattern è in [`meta-prompt-llm-wiki-factory.md`](meta-prompt-llm-wiki-factory.md) (v2.11). Tutte le versioni precedenti e la storia di evoluzione sono indicizzate in [`META-PROMPTS-INDEX.md`](META-PROMPTS-INDEX.md). I runbook di migrazione tra versioni vivono in [`wiki/runbooks/migration-v*.md`](wiki/runbooks/).
-
----
-
-## Licenza
-
-Il sub-set adattato dal `soli92/llm-wiki-template` è MIT. Il resto del framework è da specificare dall'`owner`.
+Credits, provenance and the SPDX header policy: [technical reference](docs/reference.md#credits--provenance).

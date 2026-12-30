@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand-assets/soli-logo/logo-product-ds-inverse.svg">
+  <img alt="SoliDS" src="docs/brand-assets/soli-logo/logo-product-ds.svg" height="64">
+</picture>
+
 # SoliDS
 
 **SoliDS** è il design system personale di [soli92](https://github.com/soli92) —
@@ -19,7 +24,7 @@ Contesto operativo per assistenti AI: **[`AGENTS.md`](./AGENTS.md)**. SoliDS è 
 | **[`docs/shadcn-integration.md`](./docs/shadcn-integration.md)** | Integrazione completa Tailwind + shadcn/ui + temi |
 | **[`docs/registry-model-1.md`](./docs/registry-model-1.md)** | Registry `@solids`, `registry/r/`, CLI `shadcn add` |
 
-In sviluppo, dopo `npm install`: `npm run storybook` avvia la documentazione su `localhost` (prima viene rigenerato il CSS Tailwind di anteprima con `build:storybook-css`).
+In sviluppo, dopo `npm install`: `npm run storybook` avvia la documentazione su `localhost` (prima viene rigenerato `dist/`; il CSS Tailwind v4 di anteprima è compilato da Vite con `@tailwindcss/vite`).
 
 ### Node e npm
 
@@ -37,9 +42,9 @@ In sviluppo, dopo `npm install`: `npm run storybook` avvia la documentazione su 
 | 🌗 Themes | `dist/css/themes.css` | Override **dark**, **fantasy**, **cyberpunk**, **90s-party**, **steampunk**, temi **personaggio** (`ichigo`, `vegeta`, `zoro`, `captain-america`, `sasuke`, `inuyasha`) + `prefers-color-scheme: dark` quando `data-theme` non è impostato |
 | 🔗 shadcn | `dist/css/shadcn.css` | Mapping variabili shadcn/ui → token SoliDS |
 | 🧱 Base | `dist/css/base.css` | Reset, body, `scroll-padding` / `scroll-behavior` (rispetto `prefers-reduced-motion`), focus-visible, `text-rendering`, box-sizing |
-| 🛠️ Utilities | `dist/css/utilities.css` | Classi `sd-*` (flex, spacing, colori, badge, card, **`.sd-min-touch-target`**, **`.sd-link`**, leading da token, **`.sd-transition-emphasized`**) |
+| 🛠️ Utilities | `dist/css/utilities.css` | Classi `sd-*` (flex, spacing, colori, badge, card, **`.sd-min-touch-target`** (48px), **`.sd-link`**, leading da token, **`.sd-transition*`** e **`.sd-motion*`** sulle molle M3, **`.sd-corner-*`**) |
 | 📦 Index | `dist/css/index.css` | Entrypoint unico che importa tutto nell'ordine corretto |
-| 🪪 Brand assets | `dist/brand-assets/**` | Set Soli (`soli-icons`, `soli-category-icons`) + raccolta workspace raw/normalized con index typed |
+| 🪪 Brand assets | `dist/brand-assets/**` | Marchio Soli v1 (`soli-logo/`: SVG, PNG, favicon set) + set deprecati `soli-icons`, `soli-category-icons` + raccolta workspace raw/normalized con index typed |
 
 ---
 
@@ -55,7 +60,22 @@ npm install @soli92/solids
 
 ### Con Tailwind + shadcn/ui (Next.js, Vite…)
 
-**Consigliato:** usa il **preset Tailwind** del pacchetto così tema, colori shadcn, font e shadow restano allineati ai token in un solo punto.
+**Tailwind CSS v4 (consigliato)** — ingresso CSS-first: token, colori shadcn, sidebar, radius, shadow, font e variante `dark:` (tutti i `data-theme` scuri) in un solo import.
+
+```css
+/* globals.css */
+@import "tailwindcss";
+@import "@soli92/solids/css/tailwind.css";
+@import "tw-animate-css";
+```
+
+```bash
+npm install tailwindcss @tailwindcss/postcss tw-animate-css   # oppure @tailwindcss/vite
+```
+
+`css/tailwind.css` include già `index.css`: non importarlo a parte. Dettagli e note di migrazione: [docs/shadcn-integration.md](./docs/shadcn-integration.md).
+
+**Tailwind CSS v3 (legacy)** — il **preset** resta pubblicato (`@soli92/solids/tailwind-preset`) per i progetti esistenti, senza nuove funzionalità:
 
 ```css
 /* globals.css */
@@ -74,13 +94,13 @@ module.exports = {
 };
 ```
 
-Serve anche `tailwindcss-animate` (dipendenza tipica di shadcn):
+Serve anche `tailwindcss-animate` (solo v3):
 
 ```bash
 npm install tailwindcss-animate
 ```
 
-Poi inizializza shadcn e aggiungi i componenti: **tutto il kit** con `npx shadcn@latest add @solids/solids-ui` oppure singoli item (`@solids/solids-button`, …). I componenti usano le variabili `--background`, `--primary`, ecc., già mappate da SoliDS. Esempio `components.json`: [templates/components.json.example](./templates/components.json.example).
+Poi inizializza shadcn e aggiungi i componenti: **tutto il kit** con `npx shadcn@latest add @solids/solids-ui` oppure un componente alla volta con `npx shadcn@latest add @solids/solids-<componente>` (es. `@solids/solids-chat`), che porta con sé i componenti, gli hook e i pacchetti npm che usa. I componenti usano le variabili `--background`, `--primary`, ecc., già mappate da SoliDS. Esempio `components.json`: [templates/components.json.example](./templates/components.json.example).
 
 ➡️ Guida completa: [docs/shadcn-integration.md](./docs/shadcn-integration.md)
 
@@ -110,24 +130,52 @@ import { IconHome, IconSearch } from "@soli92/solids/icons"; // icone SoliDS
 import workspaceIconsIndex from "@soli92/solids/brand-assets/workspace-icons-normalized"; // index typed
 ```
 
-Preset Tailwind (shadcn): `require("@soli92/solids/tailwind-preset")` nel `tailwind.config`.
+Tailwind v4: `@import "@soli92/solids/css/tailwind.css"`. Preset Tailwind v3 (legacy): `require("@soli92/solids/tailwind-preset")` nel `tailwind.config`.
 
-Asset statici principali:
+### Marchio Soli
 
-```js
-import logoSvg from "@soli92/solids/brand-assets/soli-category-icons/soli-icon-logo.svg";
-import faviconPng from "@soli92/solids/brand-assets/soli-category-icons/soli-icon-favicon.png";
-import appIconPng from "@soli92/solids/brand-assets/soli-category-icons/soli-icon-app-icon.png";
+Componenti React (tracciati inline, colori dai token `--sd-color-logo-*`, nome accessibile «Soli»):
+
+```tsx
+import { Logo, LogoMark, LogoWordmark } from "@soli92/solids/icons";
+
+<Logo />                     // lockup orizzontale (forma primaria)
+<Logo variant="vertical" />  // lockup verticale
+<LogoWordmark size="xl" />   // wordmark
+<LogoMark size="sm" />       // monogramma Ṡ; sotto 40 px usa le small 16/24/32
+<Logo appearance="inverse" /> // "brand" (default, segue il tema) | "neutral" (currentColor) | "inverse"
 ```
 
-Componenti logo/loader:
+Asset statici (`dist/brand-assets/soli-logo/`):
+
+```js
+import logoSvg from "@soli92/solids/brand-assets/soli-logo/logo.svg";          // + logo-mono, logo-inverse
+import logoMarkSvg from "@soli92/solids/brand-assets/soli-logo/logo-mark.svg"; // + logo-wordmark, logo-vertical
+import logoPng from "@soli92/solids/brand-assets/soli-logo/png/logo.png";
+// favicon set: soli-logo/favicon/{favicon.ico,icon.svg,apple-touch-icon.png,icon-192.png,icon-512.png,icon-maskable-512.png,site.webmanifest}
+```
+
+Regole d'uso (area di rispetto, minimi, sfondi ammessi, usi scorretti, licenza): Storybook, **Foundations / Linee guida logo**.
+Il marchio «Soli» non ricade nella licenza MIT del codice.
+
+**Deprecati** (stesso nome, disegno nuovo; rimossi in una futura major):
+
+| Deprecato | Usa invece |
+|---|---|
+| `IconSoli4x3WithText*` | `<Logo />` |
+| `IconSoli1x1WithText*` | `<Logo variant="vertical" />` |
+| `IconSoli*SymbolOnly*` | `<LogoMark />` |
+| `brand-assets/soli-icons/soli-icon-*`, `brand-assets/soli-category-icons/soli-icon-{logo,symbol}.*` | `brand-assets/soli-logo/logo*.svg`, `png/` |
+| `brand-assets/soli-category-icons/soli-icon-{favicon,apple-touch,app-icon}.*` | `brand-assets/soli-logo/favicon/` |
+
+Loader:
 
 ```tsx
 import { LogoLoader, LogoLoaderOverlay } from "@/components/ui/logo-loader";
 ```
 
-- `LogoLoader`: default Soli 4:3 theme-aware + supporto `src` custom svg/png
-- `LogoLoaderOverlay`: overlay fullscreen theme-aware con `message`, `blur`, animazione e dimensione configurabili
+- `LogoLoader`: default monogramma Soli (`<LogoMark>`, `appearance` configurabile) + supporto `src` custom svg/png
+- `LogoLoaderOverlay`: overlay fullscreen con monogramma `inverse`, `message`, `blur`, animazione e dimensione configurabili
 
 ---
 
@@ -170,9 +218,46 @@ import { LogoLoader, LogoLoaderOverlay } from "@/components/ui/logo-loader";
 `sm` `md` `lg` `xl`
 
 ### Layout e motion (UX / a11y)
-- `--sd-layout-touch-target-min` — **44px**, target comodi (WCAG 2.5.8 / HIG; vedi doc *Accessibility and Motion*)
-- `--sd-duration-fast` / `normal` / `slow` / **`emphasized`** (350ms, transizioni più evidenti)
-- `--sd-easing-standard` (curva MD3) / `emphasized-decelerate` / `emphasized-accelerate` / `ease-inout` / `ease-out` / …
+- `--sd-layout-touch-target-min` — **48px** dalla 3.0.0 (Material 3; sopra WCAG 2.5.8 e i 44pt delle Apple HIG; vedi doc *Accessibility and Motion*)
+- `--sd-motion-spring-<fast|default|slow>-<spatial|effects>-<easing|duration>` — molle **M3 Expressive** come curve web; schema expressive di default, `data-motion="standard"` per lo schema standard. Le usano `.sd-transition*`, `.sd-link` e `.sd-motion*`
+- `--sd-duration-*` / `--sd-easing-*` — sistema M3 precedente, ancora disponibile come fallback
+- `--sd-measurement-space0…space900` (spaziatura M3 a 8dp), `--sd-breakpoint-*` (600/840/1200/1600), `--sd-corner-*` (scala M3 a 10 gradi, per tema)
+
+- `--sd-typescale-<stile>-*` e `.sd-type-<stile>[-emphasized]` — scala tipografica M3 (15 + 15 stili, 3.1.0)
+- `.sd-scaffold`, `.sd-pane*`, `.sd-hide-below-*` / `.sd-hide-from-*` — layout scaffold M3 come primitive CSS (3.1.0; doc *Layout scaffold*)
+- `@soli92/solids/scaffold` — `attachPaneResize()` per il drag handle dei pannelli; `.sd-pane-floating` / `-docked` / `-adaptive`, `.sd-panes-reflow-*`, language height via `lang` (3.2.0)
+- `--sd-border-width-{none,thin,medium,thick}` (0/1/2/3px) e `--sd-focus-indicator-{thickness,outer-offset}` (3px/2px, M3): spessori di bordo e anello di focus (3.4.0; l'anello passa da 2 a 3px)
+
+### Migrazione 3.x → 4.0
+
+La 4.0.0 applica Material 3 Expressive ai componenti, mantenendo il modello shadcn. Nomi di variabili, varianti e props restano invariati e nessuna variante viene rimossa. Cambiano i default visivi. Guida completa: [`docs/migration-4.0.mdx`](./docs/migration-4.0.mdx) (in Storybook: **Migrazione 3.x → 4.0**).
+
+| Cambia | Prima (3.x) | Dalla 4.0.0 | Per tornare al comportamento di prima |
+|---|---|---|---|
+| `Button` taglie e forma | `default` 36px, `lg` 40px, `rounded-md` | `default` 40px, `lg` 56px, a pillola (`shape="round"`), area di tocco 48px | `className="h-9 px-4 rounded-md"`, o le taglie in `buttonVariants` del tuo `button.tsx` |
+| `Input` / `SelectTrigger` / `InputGroup` | 36px | 56px (`size="sm"`: 40px), varianti `outlined` / `filled` | `size="sm"` (o `className="h-9"`); l'attributo HTML `size` non è più una prop |
+| `Tabs` default | contenitore a pillola | tab bar M3 (`variant="primary"`) | `<TabsList variant="segmented">` |
+| `Card` | bordo + `bg-card` + ombra | `variant="outlined"`, senza ombra | `variant="elevated"` |
+| `Badge` `default` | primary pieno | primary container | `className="bg-primary text-primary-foreground"` |
+| `AlertDialogCancel` | `outline` | text button (`ghost`) | `className={buttonVariants({ variant: "outline" })}` |
+| Sidebar compressa | 3rem | 5rem (navigation rail) | `--sidebar-width-icon: 3rem` su `SidebarProvider` |
+| `Drawer` | focus non spostato | `autoFocus` a `true` | `autoFocus={false}` |
+| `--secondary` | secondary pieno | secondary container (tonale); il pieno è `--secondary-solid` | `:root, [data-theme] { --secondary: var(--sd-color-secondary-default); --secondary-foreground: var(--sd-color-secondary-foreground); }` |
+| `--input` / `--border` / `--ring` | `border-default` / `border-default` / `border-focus` | `outline` / `outline-variant` / `primary` del tema | override in `:root, [data-theme]` dopo il CSS di SoliDS (abbassare `--input` può far scendere il bordo dei campi sotto 3:1) |
+
+I componenti del registry sono un fork di shadcn: `npx shadcn@latest add @solids/solids-<componente>` sovrascrive il file locale con la versione 4.0. Gli hook sono ora file a parte, in `@/hooks/...`. Componenti nuovi: `fab`, `split-button`, `toolbar`, `navigation-bar`, `navigation-rail`, `loading-indicator`. Token nuovi: `color.role.*` (`--sd-color-role-*`) e `base.state.*` (`--sd-state-*`). Nessun token della 3.x è stato rinominato o rimosso.
+
+### Migrazione 2.x → 3.0
+
+La 3.0.0 porta tre default a Material 3 Expressive. Nessun token cambia nome.
+
+| Cambia | Prima (2.x) | Dalla 3.0.0 | Per tornare al comportamento di prima |
+|---|---|---|---|
+| `--sd-radius-2xl` / `--sd-radius-3xl` | 20px / 24px in tutti i temi | corner M3 extra-large / extra-large-increased del tema (28/32px su light/dark) | `:root, [data-theme] { --sd-radius-2xl: 20px; --sd-radius-3xl: 24px; }` (dopo il CSS di SoliDS: ora ogni tema definisce i propri valori) |
+| `--sd-layout-touch-target-min` (e `.sd-min-touch-target`) | 44px | 48px | `:root { --sd-layout-touch-target-min: 44px; }` |
+| `.sd-transition`, `-fast`, `-emphasized`, `.sd-link` | durata + easing (`--sd-duration-*`, `--sd-easing-*`) | molle M3 (spatial su transform, effects su colore/opacità/ombra) | `data-motion="standard"` per meno rimbalzo, oppure transizioni proprie con i token `--sd-duration-*`/`--sd-easing-*` |
+
+Con `prefers-reduced-motion: reduce` tutte le transizioni rimaste usano una sola curva, senza overshoot.
 
 ### Documentazione accessibilità
 
@@ -259,7 +344,7 @@ npm run release
 npm run registry:build
 ```
 
-Per Storybook, il CSS Tailwind viene precompilato in `.storybook/preview-tw.built.css` (file ignorato da git) dallo script `build:storybook-css`.
+Per Storybook, il CSS Tailwind v4 è compilato al volo dal plugin `@tailwindcss/vite` a partire da `.storybook/preview.css` (che importa `dist/css/tailwind.css`: lancia prima `npm run build`).
 
 ### Release, versioning e changelog
 
@@ -272,7 +357,7 @@ Su push a **`main`**, il workflow GitHub **Release** esegue **semantic-release**
 SoliDS resta **agnostico**: i componenti UI vivono nelle tue app (modello shadcn: codice in repo, non solo in `node_modules`). Il flusso consigliato:
 
 1. **Token e CSS** — `@soli92/solids` (`index.css` + opzionale solo layer).
-2. **Tailwind** — `presets: [require("@soli92/solids/tailwind-preset")]` + `tailwindcss-animate`.
+2. **Tailwind** — v4: `@import "@soli92/solids/css/tailwind.css"` + `tw-animate-css`; v3 (legacy): `presets: [require("@soli92/solids/tailwind-preset")]` + `tailwindcss-animate`.
 3. **shadcn/ui** — `npx shadcn@latest init` e `add` per ogni blocco (Radix + CVA + le tue classi).
 4. **Tema** — `data-theme` / `next-themes` come in [docs/shadcn-integration.md](./docs/shadcn-integration.md).
 
