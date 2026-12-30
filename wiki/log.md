@@ -151,4 +151,11 @@ created: 2026-05-25
 - **Kanban:** TSK-067 → done; TSK-068 → in-progress (README+test fatti; `npm publish`/creazione repo = gate umano); US-023 → in-progress
 - **Notes:** il publish resta bloccato dai gate umani (repo pubblico + NPM_TOKEN) e da Q-001 (IP). Il pacchetto è pronto per essere estratto in un repo dedicato con `git subtree split` o copia.
 
+## 2026-12-30 — EP-008 US-023 chiusa: @soli92/llm-cost-telemetry pubblicato su npm
+
+- **Pubblicato:** `@soli92/llm-cost-telemetry@1.0.0` su npm come `latest` (zero-dependency)
+- **Repo:** `soli92/llm-cost-telemetry` — CI (typecheck+test+build) verde, semantic-release + workflow_dispatch
+- **GitHub:** tag `v1.0.0` + GitHub Release creati
+- **Kanban:** TSK-067/068 → done; US-023 → done (3/3 criteri)
+- **Note:** iterazione su 3 token npm (primo `npm_...` 401, secondo valido ma senza bypass 2FA → 403 publish, terzo Automation con bypass → OK). Fix `release.yml`: rimosso `registry-url` da setup-node (conflitto `NPM_CONFIG_USERCONFIG` che causava `E401 whoami`). Residuo `0.0.0-stage` deprecato. Submodule aggiornato in soli-projects a `v1.0.0`.
 
