@@ -40,8 +40,17 @@ I repo non soli92-owned (es. [[agentic-value-investor-application]]) sono indici
 | Epica | Titolo | Storie | Task | Stima totale |
 |---|---|---|---|---|
 | [[EP-006]] | PWA & Cross-device Experience | 3 | 9 | ~19h |
+| [[EP-007]] | UX/UI Review – Hardening | 2 | 6 | ~12h |
 
-**Rationale:** PWA è importante per l'UX finale ma non blocca lo sviluppo di altre feature.
+**Rationale:** PWA è importante per l'UX finale ma non blocca lo sviluppo di altre feature. EP-007 (giugno 2026) chiude i finding della review UX/UI dell'app Next.js di questo repo.
+
+### Strategico — Go-To-Market e Monetizzazione
+
+| Epica | Titolo | Storie | Task | Stima totale |
+|---|---|---|---|---|
+| [[EP-008]] | GTM e Monetizzazione dell'Ecosistema soli92 | 5 | 12 | ~65h (stima) |
+
+**Rationale:** epica strategica (non tecnica) che trasforma l'audit dei 3 asset Enterprise selezionati (`soli-multi-agents-factory`, `soli-agent`, `soli-platform`) in ricavo e autorità B2B. Priorità e sequenza vincolata dal **gate IP** (US-021): senza chiusura IP non si procede su US-022/023/024. US-025 (editoriale) è indipendente e può partire subito.
 
 ## Riepilogo
 
@@ -71,3 +80,11 @@ EP-001 e EP-002 sono indipendenti e possono procedere in parallelo. EP-003, EP-0
 1. **Lint wiki** (TSK-010) per validare lo stato della knowledge base.
 2. **Audit versione SoliDS** (TSK-001) come quick win cross-progetto.
 3. **Submodule pilota** (TSK-013) per validare il modello di integrazione.
+
+### Prossimi passi — EP-008 (GTM)
+
+1. **Q-001 (gate hard)** — risolvere la questione IP prima di US-022/023/024.
+2. **TSK-071/072** (editoriale) — partono subito, indipendenti dal gate IP.
+3. **TSK-061 + TSK-062** (chiusura IP) — primo vero blocco da sciogliere.
+4. **TSK-067/068** (estrazione OSS) — appena sbloccato US-021, è il quick win con più visibilità.
+5. **TSK-069/070** (offerta commerciale) — dimensione prezzi/SLA solo dopo il punto 3.
