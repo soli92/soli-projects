@@ -133,5 +133,13 @@ created: 2026-05-25
 - **Preservati i 5 repo recenti** (serata-magic, soli-frames, soli-os, soli-console, soli-pc-factory — sync 2026-12-27) e wise-planeswalker/agentic-value-investor-application
 - **6 repo privati recuperati** via `gh` CLI con token GitHub (soli-agent, soli-platform, pippify, bachelor-party-claudiano, soli-obsidian-vault, soli-multi-agents-factory)
 - Updated: `raw/.extraction-manifest.json` (timestamp aggiornato a 2026-12-30)
+
+## 2026-12-30 — EP-008: GTM — sprint planning + deliverable editoriali/offerta
+
+- **Created (deliverable):** `deliverables/gtm/one-pager.md` (TSK-069), `deliverables/gtm/offerta-pilot-sow.md` (TSK-070), `deliverables/gtm/linkedin/01..05-*.md` (TSK-071), `deliverables/gtm/linkedin/calendario-e-template.md` (TSK-072)
+- **Kanban:** TSK-069/070/071/072 → done; US-024 → in-progress (vendita bloccata da IP, deliverable presenti); US-025 → done
+- **Sprint:** assegnati `sprint: 1|2|3` ai 17 TSK; creata `management/kanban/sprint.md` (3 ondate)
+- **Notes:** deliverable human prodotti direttamente in repo (`deliverables/gtm/`). Il pricing (€18–35k pilot, €800–1500/giorno fractional, €2.5–5k setup self-host) è indicativo e vincolato alla chiusura IP (Q-001). Le 5 bozze LinkedIn sono state scritte basandosi sulle sfide reali del codice (closure git-verified, circuit breaker, RRF, sync offline-first, token accounting), senza svelare l'IP core di soli-platform.
+
 - Notes: riallineamento git dopo divergenza (locale v2.48 vs remoto v2.52). Adottato v2.52 come base, riapplicato il sync raw/ sopra.
 
