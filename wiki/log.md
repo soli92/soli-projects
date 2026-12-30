@@ -143,3 +143,12 @@ created: 2026-05-25
 
 - Notes: riallineamento git dopo divergenza (locale v2.48 vs remoto v2.52). Adottato v2.52 come base, riapplicato il sync raw/ sopra.
 
+## 2026-12-30 — EP-008 US-023: estrazione OSS @soli92/llm-cost-telemetry
+
+- **Created (code):** `llm-cost-telemetry/` — pacchetto npm standalone zero-dependency estratto da `soli-agent` (`lib/anthropic-usage.ts`, `lib/chat-usage.ts`, `lib/token-optimize.ts`)
+- **Refactor:** rimossa la dipendenza interna `logAgentEvent` (osservabilità) resa iniettabile; ring buffer globale → classe `RollingUsageWindow` istanziabile
+- **Validazione:** typecheck `tsc --noEmit` verde; test Vitest **19/19 passed** (`pricing`, `token-budget`, `chat-usage`)
+- **Kanban:** TSK-067 → done; TSK-068 → in-progress (README+test fatti; `npm publish`/creazione repo = gate umano); US-023 → in-progress
+- **Notes:** il publish resta bloccato dai gate umani (repo pubblico + NPM_TOKEN) e da Q-001 (IP). Il pacchetto è pronto per essere estratto in un repo dedicato con `git subtree split` o copia.
+
+
