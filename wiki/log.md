@@ -159,3 +159,8 @@ created: 2026-05-25
 - **Kanban:** TSK-067/068 → done; US-023 → done (3/3 criteri)
 - **Note:** iterazione su 3 token npm (primo `npm_...` 401, secondo valido ma senza bypass 2FA → 403 publish, terzo Automation con bypass → OK). Fix `release.yml`: rimosso `registry-url` da setup-node (conflitto `NPM_CONFIG_USERCONFIG` che causava `E401 whoami`). Residuo `0.0.0-stage` deprecato. Submodule aggiornato in soli-projects a `v1.0.0`.
 
+
+## 2026-12-31 — Allineamento dei submodule e del registro dei modelli
+
+- **Submodule:** nove puntatori in `projects-repos/` portati alla `main` corrente dei rispettivi repository
+- **Config:** `models.routing` in `factory.config.yaml` allineato ai modelli già dichiarati dagli agenti (Haiku 5.5, Sonnet 5.5, Opus 5.5)
