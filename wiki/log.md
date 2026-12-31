@@ -177,3 +177,10 @@ created: 2026-05-25
 - **TSK-064 (done):** `soli-agent` — forwarder OTLP/HTTP JSON opzionale (`lib/otel-forward.ts`, gated da `SOLI_OTEL_ENDPOINT`), `logAgentEvent` inoltra anche a OTel, metriche golden documentate. Test `otel-forward.test.ts` ok, typecheck verde. Commit `17b95e5`.
 - **Submodule:** gitlink soli-platform → `127b34e`, soli-agent → `17b95e5`.
 - **Kanban:** US-022 in-progress (3/3 criteri, resta TSK-066 code = segreti/rate-limit).
+## 2026-12-31 — EP-008 US-022/US-026 chiuse: hardening codice completato
+
+- **TSK-066 (done):** `soli-agent` — rate-limit per tenant (`lib/rate-limit-config.ts`, `checkRateLimit` usa `getRateLimit(userId)` con override JSON per tenant).
+- **TSK-074 (done):** `soli-agent` — retry con backoff esponenziale + jitter (`lib/retry.ts`).
+- **TSK-076 (done):** `deliverables/gtm/hardening/sla-load-test.md` — SLA target + metodo load test.
+- **Submodule:** soli-agent → `a2dcf44`.
+- **Kanban:** US-022 → done (4/4 task); US-026 → done (4/4 criteri). Restano solo US-021 (IP) e US-024 (offerta, vendita gated da IP).
