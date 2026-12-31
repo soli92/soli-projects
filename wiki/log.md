@@ -170,3 +170,10 @@ created: 2026-05-25
 
 - **Submodule:** nove puntatori in `projects-repos/` portati alla `main` corrente dei rispettivi repository
 - **Config:** `models.routing` in `factory.config.yaml` allineato ai modelli già dichiarati dagli agenti (Haiku 5.5, Sonnet 5.5, Opus 5.5)
+
+## 2026-12-31 — EP-008 US-022: hardening code (soli-auth RBAC + soli-agent OTel)
+
+- **TSK-063 (done):** `soli-platform` — RBAC a scope per API key M2M (`lib/api-key.ts` hash/lookup SHA-256, `scope.ts` middleware `requireApiKeyScope`, endpoint `/v1/api-keys/verify` scope `identity:read`). Test 11/11, typecheck verde. Commit `127b34e`.
+- **TSK-064 (done):** `soli-agent` — forwarder OTLP/HTTP JSON opzionale (`lib/otel-forward.ts`, gated da `SOLI_OTEL_ENDPOINT`), `logAgentEvent` inoltra anche a OTel, metriche golden documentate. Test `otel-forward.test.ts` ok, typecheck verde. Commit `17b95e5`.
+- **Submodule:** gitlink soli-platform → `127b34e`, soli-agent → `17b95e5`.
+- **Kanban:** US-022 in-progress (3/3 criteri, resta TSK-066 code = segreti/rate-limit).
