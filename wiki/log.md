@@ -160,6 +160,12 @@ created: 2026-05-25
 - **Note:** iterazione su 3 token npm (primo `npm_...` 401, secondo valido ma senza bypass 2FA → 403 publish, terzo Automation con bypass → OK). Fix `release.yml`: rimosso `registry-url` da setup-node (conflitto `NPM_CONFIG_USERCONFIG` che causava `E401 whoami`). Residuo `0.0.0-stage` deprecato. Submodule aggiornato in soli-projects a `v1.0.0`.
 
 
+## 2026-12-30 — EP-008 hardening (docs): runbook, HITL, compliance, bus factor
+
+- **Created (deliverable):** `deliverables/gtm/hardening/runbook-deploy-isolato.md` (TSK-065), `human-in-the-loop-protocol.md` (TSK-073), `mappatura-compliance-soc2-euai.md` (TSK-075), `mitigazione-bus-factor.md` (TSK-077)
+- **Kanban:** TSK-065/073/075/077 → done; US-022 → in-progress (runbook fatto, restano RBAC/tracing/segreti = code in repo esterni); US-026 → in-progress (HITL+compliance fatti, restano retry/load-test)
+- **Notes:** i 4 task "docs" sono completabili qui; restano i task "code/qa" (TSK-063/064/066/074/076) che toccano repo esterni (soli-auth, soli-agent, soli-notification).
+
 ## 2026-12-31 — Allineamento dei submodule e del registro dei modelli
 
 - **Submodule:** nove puntatori in `projects-repos/` portati alla `main` corrente dei rispettivi repository
